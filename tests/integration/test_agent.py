@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
+
+os.environ.setdefault("BRAINDUMP_TASK_STORE", "memory")
+
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
@@ -32,7 +36,12 @@ def test_agent_stream() -> None:
     runner = Runner(agent=root_agent, session_service=session_service, app_name="test")
 
     message = types.Content(
-        role="user", parts=[types.Part.from_text(text="Why is the sky blue?")]
+        role="user",
+        parts=[
+            types.Part.from_text(
+                text="renew passport, book flights to Japan in April, call dentist"
+            )
+        ],
     )
 
     events = list(
@@ -45,13 +54,16 @@ def test_agent_stream() -> None:
     )
     assert len(events) > 0, "Expected at least one message"
 
-    has_text_content = False
+    has_plan_summary = False
     for event in events:
         if (
             event.content
             and event.content.parts
-            and any(part.text for part in event.content.parts)
+            and any(
+                part.text and "Your BrainDump plan" in part.text
+                for part in event.content.parts
+            )
         ):
-            has_text_content = True
+            has_plan_summary = True
             break
-    assert has_text_content, "Expected at least one message with text content"
+    assert has_plan_summary, "Expected a formatted BrainDump plan response"

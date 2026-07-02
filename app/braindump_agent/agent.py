@@ -19,6 +19,7 @@ from datetime import date
 from typing import Any
 
 from google import genai
+from google.adk.agents.context import Context
 from google.adk.apps import App
 from google.adk.events.event import Event
 from google.adk.workflow import Workflow
@@ -26,6 +27,7 @@ from google.genai import types
 
 from app.braindump_agent.config import MODEL_NAME
 from app.braindump_agent.models import Plan
+from app.braindump_agent.task_store import get_task_store
 from app.braindump_agent.validators import validate_plan
 
 _OK = "ok"
@@ -78,7 +80,7 @@ def _format_plan_summary(plan: Plan) -> str:
         lines.append("")
 
     lines.append("---")
-    lines.append("_Structured plan saved in session state._")
+    lines.append("_Structured plan saved to Firestore and session state._")
     return "\n".join(lines)
 
 
@@ -144,6 +146,19 @@ def validate_plan_node(node_input: dict[str, Any]) -> Event:
         return Event(output=str(exc), route=_ERROR)
 
 
+def persist_plan(ctx: Context, node_input: Plan) -> Event:
+    """Persist validated tasks to Firestore for the current session."""
+    try:
+        get_task_store().save_plan(
+            session_id=ctx.session.id,
+            user_id=ctx.session.user_id,
+            plan=node_input,
+        )
+        return Event(output=node_input, route=_OK)
+    except Exception as exc:
+        return Event(output=str(exc), route=_ERROR)
+
+
 def format_response(node_input: Plan) -> Generator[Event, None, None]:
     """Return a readable summary plus structured plan in session state."""
     summary = _format_plan_summary(node_input)
@@ -174,7 +189,8 @@ root_agent = Workflow(
         ("START", parse_brain_dump),
         (parse_brain_dump, {_OK: generate_plan, _ERROR: format_error}),
         (generate_plan, {_OK: validate_plan_node, _ERROR: format_error}),
-        (validate_plan_node, {_OK: format_response, _ERROR: format_error}),
+        (validate_plan_node, {_OK: persist_plan, _ERROR: format_error}),
+        (persist_plan, {_OK: format_response, _ERROR: format_error}),
     ],
 )
 
