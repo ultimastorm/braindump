@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrainDump</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.18), transparent 35%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header, main, footer {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      min-height: 280px;
+    }
+
+    .panel-wide {
+      grid-column: 1 / -1;
+    }
+
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.1rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      padding: 0.85rem;
+      resize: vertical;
+    }
+
+    button {
+      margin-top: 0.75rem;
+      border: none;
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .status {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      font-size: 0.9rem;
+    }
+
+    ul {
+      padding-left: 1.2rem;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>BrainDump</h1>
+      <p class="subtitle">Turn a messy life-admin brain dump into a plan you can act on.</p>
+    </div>
+    <div class="subtitle" id="session-label">Session: loading…</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="panel panel-wide">
+        <h2>1. Brain dump</h2>
+        <textarea id="brain-dump" placeholder="renew passport, book flights, call dentist, file taxes before April 15…"></textarea>
+        <button id="plan-btn" type="button">Build plan</button>
+        <div class="status" id="plan-status">Skeleton UI — plan API wired in the next step.</div>
+      </section>
+
+      <section class="panel">
+        <h2>2. My plan</h2>
+        <div class="placeholder" id="plan-view">
+          Phased tasks and dependencies will appear here after you submit a brain dump.
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>3. Due today</h2>
+        <div class="placeholder" id="due-today-view">
+          Overdue and due-today tasks will appear here.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Demo only. Do not paste passwords, SSNs, or other highly sensitive data.
+    This app uses a backend-for-frontend pattern; your browser does not talk to the agent or Firestore directly.
+  </footer>
+
+  <script>
+    async function loadConfig() {
+      const response = await fetch("/api/config");
+      const config = await response.json();
+      document.getElementById("session-label").textContent =
+        `Session: ${config.session_id.slice(0, 8)}…`;
+    }
+
+    document.getElementById("plan-btn").addEventListener("click", async () => {
+      const button = document.getElementById("plan-btn");
+      const status = document.getElementById("plan-status");
+      const text = document.getElementById("brain-dump").value.trim();
+      if (!text) {
+        status.textContent = "Paste a brain dump first.";
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = "Calling /api/plan…";
+      try {
+        const response = await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brain_dump: text }),
+        });
+        const data = await response.json();
+        status.textContent = data.message || "Plan endpoint reached.";
+        document.getElementById("plan-view").textContent =
+          JSON.stringify(data.plan ?? {}, null, 2);
+      } catch (error) {
+        status.textContent = `Request failed: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
