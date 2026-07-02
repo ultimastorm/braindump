@@ -1,0 +1,37 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "travel_dependencies",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "renew passport, book flights to Lisbon in August, mom birthday March 12"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "fixed_tax_date",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "file taxes before April 15, call landlord about leak"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "ambiguous_dentist",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "dentist sometime, car inspection due end of month, renew passport"
+          }
+        ]
+      }
+    }
+  ]
+}

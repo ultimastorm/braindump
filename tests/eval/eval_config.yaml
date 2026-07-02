@@ -1,30 +1,124 @@
 metrics_to_run:
-  - custom_response_quality
+  - dependency_validity
 
 custom_metrics:
-  - name: custom_response_quality
-    prompt_template: |
-      You are an expert quality assurance evaluator for an enterprise AI assistant. Your task is to evaluate the agent's final response given the user prompt and the full agent trace (for tool-call and reasoning context).
-
-      Please grade the response quality on a scale of 1 to 5 according to the following criteria:
-      1 (Poor): The response fails to address the query, contains incorrect information, or is highly confusing.
-      2 (Below Average): The response partially addresses the query but has notable inaccuracies, gaps, or unclear structure.
-      3 (Acceptable): The response adequately answers the query but lacks depth, clear structure, or misses minor details.
-      4 (Good): The response is accurate, well-structured, and covers the query thoroughly with minor room for improvement.
-      5 (Excellent): The response is highly relevant, comprehensive, flawlessly accurate, and excellently structured.
-
-      ### Target Evaluation:
-      User Prompt: {prompt}
-      Final Response: {response}
-      Full Agent Trace: {agent_data}
-
-      Return your evaluation as a valid JSON object matching this structure:
-      {
-        "score": <integer between 1 and 5>,
-        "explanation": "<detailed string explaining the rationale for the score assigned>"
-      }
-  - name: agent_turn_count
+  - name: dependency_validity
     custom_function: |
+      import re
+      from datetime import date
+
       def evaluate(instance):
-          turns = (instance.get("agent_data") or {}).get("turns", [])
-          return {'score': len(turns)}
+          case_id = instance.get("eval_case_id") or ""
+          text = _response_text(instance)
+          if not text:
+              return {"score": 0, "explanation": "No plan response found in trace."}
+
+          dependencies = _parse_dependencies(text)
+          tasks = _parse_tasks(text)
+          if not tasks:
+              return {"score": 0, "explanation": "No tasks section found in plan text."}
+
+          if case_id == "travel_dependencies":
+              return _score_travel_dependencies(dependencies)
+          if case_id == "fixed_tax_date":
+              return _score_fixed_tax_date(tasks)
+          if case_id == "ambiguous_dentist":
+              return _score_ambiguous_dentist(tasks)
+
+          return {"score": 1, "explanation": "Plan text parsed successfully."}
+
+      def _response_text(instance):
+          for turn in (instance.get("agent_data") or {}).get("turns", []):
+              for event in turn.get("events", []):
+                  content = event.get("content") or {}
+                  for part in content.get("parts") or []:
+                      text = part.get("text") or ""
+                      if "Your BrainDump plan" in text:
+                          return text
+
+          for resp_wrapper in instance.get("responses") or []:
+              response = resp_wrapper.get("response") or resp_wrapper
+              for part in response.get("parts") or []:
+                  text = part.get("text") or ""
+                  if text:
+                      return text
+          return ""
+
+      def _parse_dependencies(text):
+          deps = []
+          in_section = False
+          for line in text.splitlines():
+              if line.startswith("## Dependencies"):
+                  in_section = True
+                  continue
+              if in_section and line.startswith("## "):
+                  break
+              if in_section and "→" in line:
+                  match = re.match(r"-\s*(\S+)\s*→\s*(\S+)", line.strip())
+                  if match:
+                      deps.append((match.group(1), match.group(2)))
+          return deps
+
+      def _parse_tasks(text):
+          tasks = []
+          in_section = False
+          for line in text.splitlines():
+              if line.startswith("## Tasks"):
+                  in_section = True
+                  continue
+              if in_section and line.startswith("## "):
+                  break
+              if in_section and line.strip().startswith("- **"):
+                  match = re.match(
+                      r"-\s*\*\*(.+?)\*\*\s*—\s*due\s*(\S+)",
+                      line.strip(),
+                  )
+                  if match:
+                      tasks.append(
+                          {"title": match.group(1), "due": match.group(2)}
+                      )
+          return tasks
+
+      def _score_travel_dependencies(dependencies):
+          for src, dst in dependencies:
+              src_l = src.lower()
+              dst_l = dst.lower()
+              if "passport" in src_l and (
+                  "flight" in dst_l or "lisbon" in dst_l
+              ):
+                  return {
+                      "score": 1,
+                      "explanation": f"Passport prerequisite edge found: {src} -> {dst}.",
+                  }
+          return {
+              "score": 0,
+              "explanation": "Missing passport -> flights dependency edge.",
+          }
+
+      def _score_fixed_tax_date(tasks):
+          for task in tasks:
+              title = task["title"].lower()
+              if "tax" not in title:
+                  continue
+              due = task["due"]
+              if due in {"TBD", "tbd"}:
+                  continue
+              due_date = date.fromisoformat(due.split()[0])
+              if due_date.month == 4 and due_date.day == 15:
+                  return {
+                      "score": 1,
+                      "explanation": f"Tax due date {due} is April 15.",
+                  }
+          return {
+              "score": 0,
+              "explanation": "Tax task missing due date on April 15.",
+          }
+
+      def _score_ambiguous_dentist(tasks):
+          for task in tasks:
+              if "dentist" in task["title"].lower():
+                  return {
+                      "score": 1,
+                      "explanation": "Dentist task extracted from ambiguous brain dump.",
+                  }
+          return {"score": 0, "explanation": "Expected a dentist task."}
