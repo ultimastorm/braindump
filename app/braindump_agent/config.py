@@ -21,4 +21,6 @@ os.environ.setdefault("GOOGLE_CLOUD_PROJECT", project_id)
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "global")
 os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
 
-MODEL_NAME = os.environ.get("BRAINDUMP_MODEL", "gemini-flash-latest")
+# gemini-flash-latest is not published in us-east1; Agent Runtime uses the deploy region.
+VERTEX_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "global")
+MODEL_NAME = os.environ.get("BRAINDUMP_MODEL", "gemini-2.5-flash")

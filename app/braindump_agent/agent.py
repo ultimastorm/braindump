@@ -25,7 +25,7 @@ from google.adk.events.event import Event
 from google.adk.workflow import Workflow
 from google.genai import types
 
-from app.braindump_agent.config import MODEL_NAME
+from app.braindump_agent.config import MODEL_NAME, VERTEX_LOCATION
 from app.braindump_agent.models import Plan
 from app.braindump_agent.task_store import get_task_store
 from app.braindump_agent.validators import validate_plan
@@ -46,7 +46,9 @@ def _genai_client() -> genai.Client:
     use_vertex = os.environ.get("GOOGLE_GENAI_USE_VERTEXAI", "True").lower() == "true"
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if use_vertex:
-        return genai.Client(vertexai=True, project=project, location="global")
+        return genai.Client(
+            vertexai=True, project=project, location=VERTEX_LOCATION
+        )
     return genai.Client()
 
 
