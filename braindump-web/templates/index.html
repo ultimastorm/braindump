@@ -14,6 +14,7 @@
       --accent: #6366f1;
       --accent-soft: rgba(99, 102, 241, 0.15);
       --success: #10b981;
+      --danger: #f87171;
     }
 
     * { box-sizing: border-box; }
@@ -40,10 +41,7 @@
       border-bottom: 1px solid var(--border);
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.75rem;
-    }
+    h1 { margin: 0; font-size: 1.75rem; }
 
     .subtitle {
       color: var(--muted);
@@ -66,9 +64,7 @@
       min-height: 280px;
     }
 
-    .panel-wide {
-      grid-column: 1 / -1;
-    }
+    .panel-wide { grid-column: 1 / -1; }
 
     .panel h2 {
       margin: 0 0 0.75rem;
@@ -86,7 +82,7 @@
       resize: vertical;
     }
 
-    button {
+    button, .btn-small {
       margin-top: 0.75rem;
       border: none;
       border-radius: 12px;
@@ -97,15 +93,17 @@
       cursor: pointer;
     }
 
+    .btn-small {
+      margin-top: 0;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-
-    .placeholder {
-      color: var(--muted);
-      font-size: 0.95rem;
-      line-height: 1.5;
     }
 
     .status {
@@ -117,9 +115,52 @@
       font-size: 0.9rem;
     }
 
-    ul {
-      padding-left: 1.2rem;
+    .status.error {
+      background: rgba(248, 113, 113, 0.15);
+      color: #fecaca;
+    }
+
+    .phase-block { margin-bottom: 1rem; }
+
+    .phase-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+      margin-bottom: 0.35rem;
+    }
+
+    .task-list, .dep-list {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .dep-list { color: var(--muted); font-size: 0.92rem; }
+
+    .due-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .due-item:last-child { border-bottom: none; }
+
+    .due-meta {
+      font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .overdue { color: var(--danger); }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
     }
 
     footer {
@@ -149,21 +190,19 @@
         <h2>1. Brain dump</h2>
         <textarea id="brain-dump" placeholder="renew passport, book flights, call dentist, file taxes before April 15…"></textarea>
         <button id="plan-btn" type="button">Build plan</button>
-        <div class="status" id="plan-status">Skeleton UI — plan API wired in the next step.</div>
+        <div class="status" id="plan-status">Paste your errands and click Build plan.</div>
       </section>
 
       <section class="panel">
         <h2>2. My plan</h2>
-        <div class="placeholder" id="plan-view">
+        <div id="plan-view" class="empty">
           Phased tasks and dependencies will appear here after you submit a brain dump.
         </div>
       </section>
 
       <section class="panel">
         <h2>3. Due today</h2>
-        <div class="placeholder" id="due-today-view">
-          Overdue and due-today tasks will appear here.
-        </div>
+        <div id="due-today-view" class="empty">Loading…</div>
       </section>
     </div>
   </main>
@@ -174,11 +213,108 @@
   </footer>
 
   <script>
+    const today = new Date().toISOString().slice(0, 10);
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function renderPlan(plan) {
+      const container = document.getElementById("plan-view");
+      if (!plan || !plan.phases) {
+        container.innerHTML = '<p class="empty">No plan yet.</p>';
+        return;
+      }
+
+      const phaseLabels = [
+        ["Today", plan.phases.today || []],
+        ["This week", plan.phases.this_week || []],
+        ["Later", plan.phases.later || []],
+      ];
+
+      let html = phaseLabels.map(([label, items]) => {
+        if (!items.length) return "";
+        const list = items.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+        return `<div class="phase-block"><div class="phase-title">${label}</div><ul class="task-list">${list}</ul></div>`;
+      }).join("");
+
+      if (plan.dependencies && plan.dependencies.length) {
+        const deps = plan.dependencies.map(dep => {
+          const reason = dep.reason ? ` <span class="due-meta">(${escapeHtml(dep.reason)})</span>` : "";
+          return `<li>${escapeHtml(dep.from || dep.from_task)} → ${escapeHtml(dep.to || dep.to_task)}${reason}</li>`;
+        }).join("");
+        html += `<div class="phase-block"><div class="phase-title">Dependencies</div><ul class="dep-list">${deps}</ul></div>`;
+      }
+
+      if (plan.tasks && plan.tasks.length) {
+        const tasks = plan.tasks.map(task => {
+          const due = task.due_date || "TBD";
+          const assumed = task.assumed_date ? " [assumed]" : "";
+          return `<li><strong>${escapeHtml(task.title)}</strong> — due ${escapeHtml(due)}${assumed}</li>`;
+        }).join("");
+        html += `<div class="phase-block"><div class="phase-title">All tasks</div><ul class="task-list">${tasks}</ul></div>`;
+      }
+
+      container.innerHTML = html || '<p class="empty">Plan returned no items.</p>';
+    }
+
+    function renderDueToday(tasks) {
+      const container = document.getElementById("due-today-view");
+      if (!tasks.length) {
+        container.innerHTML = '<p class="empty">Nothing due today. Nice.</p>';
+        return;
+      }
+
+      container.innerHTML = tasks.map(task => {
+        const overdue = task.due_date && task.due_date < today;
+        const dueClass = overdue ? "overdue" : "";
+        const dueLabel = overdue ? `Overdue (${task.due_date})` : `Due ${task.due_date}`;
+        return `
+          <div class="due-item">
+            <div>
+              <div>${escapeHtml(task.title)}</div>
+              <div class="due-meta ${dueClass}">${escapeHtml(dueLabel)}</div>
+            </div>
+            <button class="btn-small" data-task-id="${escapeHtml(task.id)}">Done</button>
+          </div>`;
+      }).join("");
+
+      container.querySelectorAll("button[data-task-id]").forEach(button => {
+        button.addEventListener("click", () => markDone(button.dataset.taskId));
+      });
+    }
+
+    async function loadDueToday() {
+      const response = await fetch("/api/due-today");
+      const data = await response.json();
+      renderDueToday(data.tasks || []);
+    }
+
+    async function markDone(taskId) {
+      const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/done`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        alert("Could not mark task done.");
+        return;
+      }
+      await loadDueToday();
+    }
+
     async function loadConfig() {
       const response = await fetch("/api/config");
       const config = await response.json();
       document.getElementById("session-label").textContent =
         `Session: ${config.session_id.slice(0, 8)}…`;
+      if (!config.agent_configured) {
+        const status = document.getElementById("plan-status");
+        status.textContent = "Agent Runtime is not configured on this server.";
+        status.classList.add("error");
+      }
     }
 
     document.getElementById("plan-btn").addEventListener("click", async () => {
@@ -187,11 +323,13 @@
       const text = document.getElementById("brain-dump").value.trim();
       if (!text) {
         status.textContent = "Paste a brain dump first.";
+        status.classList.add("error");
         return;
       }
 
       button.disabled = true;
-      status.textContent = "Calling /api/plan…";
+      status.classList.remove("error");
+      status.textContent = "Building your plan…";
       try {
         const response = await fetch("/api/plan", {
           method: "POST",
@@ -199,17 +337,22 @@
           body: JSON.stringify({ brain_dump: text }),
         });
         const data = await response.json();
-        status.textContent = data.message || "Plan endpoint reached.";
-        document.getElementById("plan-view").textContent =
-          JSON.stringify(data.plan ?? {}, null, 2);
+        if (!response.ok) {
+          throw new Error(data.detail || "Plan request failed.");
+        }
+        status.textContent = data.message || "Plan created.";
+        renderPlan(data.plan);
+        await loadDueToday();
       } catch (error) {
-        status.textContent = `Request failed: ${error.message}`;
+        status.textContent = error.message;
+        status.classList.add("error");
       } finally {
         button.disabled = false;
       }
     });
 
     loadConfig();
+    loadDueToday();
   </script>
 </body>
 </html>

@@ -13,7 +13,7 @@ RUN uv pip install --system \
     "google-cloud-firestore>=2.28.0" \
     "jinja2>=3.1.2"
 
-COPY config.py main.py ./
+COPY config.py main.py models.py store.py agent_client.py ./
 COPY templates ./templates
 
 EXPOSE 8080

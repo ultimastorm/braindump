@@ -19,12 +19,21 @@ import os
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from config import AGENT_RUNTIME_ID, APP_NAME, LOCATION, PROJECT_ID, SESSION_COOKIE
+from agent_client import AgentClientError, run_brain_dump
+from config import (
+    AGENT_RUNTIME_ID,
+    AGENT_SESSION_COOKIE,
+    APP_NAME,
+    LOCATION,
+    PROJECT_ID,
+    SESSION_COOKIE,
+)
+from store import get_task_store
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("braindump_web")
@@ -39,7 +48,8 @@ class PlanRequest(BaseModel):
 
 class PlanResponse(BaseModel):
     message: str
-    plan: dict | None = None
+    plan: dict
+    summary: str
     session_id: str
 
 
@@ -68,6 +78,18 @@ def _get_or_create_session_id(request: Request, response: Response | None = None
     return session_id
 
 
+def _set_agent_session_cookie(response: Response, agent_session_id: str | None) -> None:
+    if not agent_session_id:
+        return
+    response.set_cookie(
+        AGENT_SESSION_COOKIE,
+        agent_session_id,
+        httponly=True,
+        samesite="lax",
+        max_age=60 * 60 * 24 * 30,
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> Response:
     response = templates.TemplateResponse(
@@ -80,7 +102,7 @@ async def home(request: Request) -> Response:
 
 
 @app.get("/api/config")
-async def get_config(request: Request, response: Response) -> dict[str, str]:
+async def get_config(request: Request, response: Response) -> dict[str, str | bool]:
     session_id = _get_or_create_session_id(request, response)
     return {
         "project_id": PROJECT_ID,
@@ -88,31 +110,49 @@ async def get_config(request: Request, response: Response) -> dict[str, str]:
         "location": LOCATION,
         "app_name": APP_NAME,
         "session_id": session_id,
+        "agent_configured": bool(PROJECT_ID and AGENT_RUNTIME_ID),
     }
 
 
 @app.post("/api/plan", response_model=PlanResponse)
-async def create_plan(request: Request, response: Response, body: PlanRequest) -> PlanResponse:
-    """Stub: Step 10 will call Agent Runtime server-side and return the structured plan."""
+async def create_plan(
+    request: Request, response: Response, body: PlanRequest
+) -> PlanResponse:
     session_id = _get_or_create_session_id(request, response)
-    logger.info("Plan request received for session %s", session_id)
+    if not PROJECT_ID or not AGENT_RUNTIME_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Agent Runtime is not configured on this server.",
+        )
+
+    agent_session_id = request.cookies.get(AGENT_SESSION_COOKIE)
+    try:
+        plan, new_agent_session_id, summary = run_brain_dump(
+            user_id=session_id,
+            brain_dump=body.brain_dump,
+            agent_session_id=agent_session_id,
+        )
+    except AgentClientError as exc:
+        logger.exception("Agent plan request failed for session %s", session_id)
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    _set_agent_session_cookie(response, new_agent_session_id)
     return PlanResponse(
-        message="Skeleton only — agent integration arrives in the next step.",
-        plan={
-            "phases": {"today": [], "this_week": [], "later": []},
-            "dependencies": [],
-            "tasks": [],
-            "input_preview": body.brain_dump[:120],
-        },
+        message="Plan created.",
+        plan=plan,
+        summary=summary,
         session_id=session_id,
     )
 
 
 @app.get("/api/due-today", response_model=DueTodayResponse)
 async def due_today(request: Request, response: Response) -> DueTodayResponse:
-    """Stub: Step 10 will read tasks from Firestore."""
     session_id = _get_or_create_session_id(request, response)
-    return DueTodayResponse(tasks=[], session_id=session_id)
+    tasks = get_task_store().list_due_today(session_id)
+    return DueTodayResponse(
+        tasks=[task.model_dump(mode="json") for task in tasks],
+        session_id=session_id,
+    )
 
 
 @app.post("/api/tasks/{task_id}/done", response_model=TaskDoneResponse)
@@ -121,10 +161,14 @@ async def mark_task_done(
     request: Request,
     response: Response,
 ) -> TaskDoneResponse:
-    """Stub: Step 10 will update Firestore task status."""
     session_id = _get_or_create_session_id(request, response)
+    try:
+        task = get_task_store().mark_done(session_id, task_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     return TaskDoneResponse(
-        task={"id": task_id, "status": "done", "stub": True},
+        task=task.model_dump(mode="json"),
         session_id=session_id,
     )
 
