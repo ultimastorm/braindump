@@ -54,8 +54,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Runner for the A2A path, sharing the same session/artifact services as the
     # adk_api and reasoning_engine paths (see services.py). Imported here so the
     # agent is built after env/telemetry setup.
-    from app.agent import app as adk_app
-    from app.agent import root_agent
+    from app import app as adk_app
+    from app.braindump_agent.agent import root_agent
 
     runner = Runner(
         app=adk_app,
