@@ -181,6 +181,33 @@
       line-height: 1.5;
     }
 
+    .clarify-panel {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .clarify-panel.active { display: block; }
+
+    .clarify-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+
+    input[type="date"] {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      padding: 0.55rem 0.75rem;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       color: var(--muted);
@@ -209,6 +236,14 @@
         <textarea id="brain-dump" placeholder="renew passport, book flights, call dentist, file taxes before April 15…"></textarea>
         <button id="plan-btn" type="button">Build plan</button>
         <div class="status" id="plan-status">Paste your errands and click Build plan.</div>
+        <div class="clarify-panel" id="clarify-panel">
+          <div id="clarify-message"></div>
+          <div class="clarify-actions">
+            <input id="clarify-date" type="date" />
+            <button id="clarify-submit" type="button">Confirm date</button>
+            <button id="clarify-skip" type="button">Leave TBD</button>
+          </div>
+        </div>
       </section>
 
       <section class="panel">
@@ -235,6 +270,7 @@
 
   <script>
     const today = new Date().toISOString().slice(0, 10);
+    let pendingClarification = null;
 
     function escapeHtml(value) {
       return String(value)
@@ -242,6 +278,54 @@
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
+    }
+
+    function hideClarification() {
+      pendingClarification = null;
+      document.getElementById("clarify-panel").classList.remove("active");
+    }
+
+    function showClarification(clarification) {
+      pendingClarification = clarification;
+      document.getElementById("clarify-message").textContent = clarification.message;
+      document.getElementById("clarify-date").value = today;
+      document.getElementById("clarify-panel").classList.add("active");
+    }
+
+    function handlePlanResponse(data, statusEl) {
+      if (data.status === "needs_input" && data.clarification) {
+        statusEl.textContent = data.message || "Please confirm an ambiguous date.";
+        showClarification(data.clarification);
+        return;
+      }
+      hideClarification();
+      statusEl.textContent = data.message || "Plan created.";
+      renderPlan(data.plan);
+    }
+
+    async function submitClarification({ dueDate = null, skipped = false }) {
+      if (!pendingClarification) return;
+      const status = document.getElementById("plan-status");
+      const body = {
+        interrupt_id: pendingClarification.interrupt_id,
+        skipped,
+      };
+      if (dueDate) body.due_date = dueDate;
+
+      status.textContent = "Saving your answer…";
+      const response = await fetch("/api/plan/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail || "Could not resume plan.");
+      }
+      handlePlanResponse(data, status);
+      if (data.status === "complete") {
+        await loadDueToday();
+      }
     }
 
     function renderPlan(plan) {
@@ -361,9 +445,10 @@
         if (!response.ok) {
           throw new Error(data.detail || "Plan request failed.");
         }
-        status.textContent = data.message || "Plan created.";
-        renderPlan(data.plan);
-        await loadDueToday();
+        handlePlanResponse(data, status);
+        if (data.status === "complete") {
+          await loadDueToday();
+        }
       } catch (error) {
         status.textContent = error.message;
         status.classList.add("error");
@@ -389,6 +474,28 @@
     }
 
     document.getElementById("export-btn").addEventListener("click", exportIcs);
+
+    document.getElementById("clarify-submit").addEventListener("click", async () => {
+      try {
+        await submitClarification({
+          dueDate: document.getElementById("clarify-date").value,
+        });
+      } catch (error) {
+        const status = document.getElementById("plan-status");
+        status.textContent = error.message;
+        status.classList.add("error");
+      }
+    });
+
+    document.getElementById("clarify-skip").addEventListener("click", async () => {
+      try {
+        await submitClarification({ skipped: true });
+      } catch (error) {
+        const status = document.getElementById("plan-status");
+        status.textContent = error.message;
+        status.classList.add("error");
+      }
+    });
 
     loadConfig();
     loadDueToday();

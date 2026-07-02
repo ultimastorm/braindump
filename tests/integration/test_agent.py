@@ -25,7 +25,7 @@ from app.braindump_agent.agent import root_agent
 from app.braindump_agent.task_store import get_task_store, reset_task_store
 
 BRAIN_DUMP = (
-    "renew passport, book flights to Japan in April, call dentist, "
+    "renew passport, book flights to Japan in April, "
     "file taxes before April 15"
 )
 

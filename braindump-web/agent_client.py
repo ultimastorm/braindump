@@ -14,20 +14,82 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
-from typing import Any
+from concurrent import futures
+from dataclasses import dataclass
+from typing import Any, Literal
 
 import vertexai
+from google.adk.sessions.vertex_ai_session_service import VertexAiSessionService
 from vertexai._genai import types
 
-from config import AGENT_RUNTIME_ID, LOCATION, PROJECT_ID, reasoning_engine_id
+from config import AGENT_RUNTIME_ID, APP_NAME, LOCATION, PROJECT_ID, reasoning_engine_id
 
 logger = logging.getLogger("braindump_web.agent_client")
+
+REQUEST_INPUT_FUNCTION = "adk_request_input"
+_session_service: VertexAiSessionService | None = None
 
 
 class AgentClientError(RuntimeError):
     pass
+
+
+def _get_session_service() -> VertexAiSessionService:
+    global _session_service
+    if _session_service is None:
+        _session_service = VertexAiSessionService(
+            project=PROJECT_ID,
+            location=LOCATION,
+            agent_engine_id=reasoning_engine_id(),
+        )
+    return _session_service
+
+
+async def _ensure_agent_session(
+    user_id: str,
+    agent_session_id: str | None,
+) -> str:
+    if agent_session_id:
+        return agent_session_id
+    session = await _get_session_service().create_session(
+        app_name=APP_NAME,
+        user_id=user_id,
+    )
+    return session.id
+
+
+def _ensure_agent_session_sync(
+    user_id: str,
+    agent_session_id: str | None,
+) -> str:
+    coro = _ensure_agent_session(user_id, agent_session_id)
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    with futures.ThreadPoolExecutor(max_workers=1) as executor:
+        return executor.submit(asyncio.run, coro).result()
+
+
+@dataclass
+class ClarificationRequest:
+    interrupt_id: str
+    message: str
+    task_id: str | None = None
+    task_title: str | None = None
+
+
+@dataclass
+class AgentRunResult:
+    status: Literal["complete", "needs_input"]
+    agent_session_id: str | None
+    plan: dict[str, Any] | None = None
+    summary: str | None = None
+    clarification: ClarificationRequest | None = None
 
 
 def _looks_like_plan(value: Any) -> bool:
@@ -56,16 +118,67 @@ def _extract_text_from_payload(payload: dict[str, Any]) -> str | None:
     return texts[-1] if texts else None
 
 
-def run_brain_dump(
+def _extract_clarification(payload: dict[str, Any]) -> ClarificationRequest | None:
+    content = payload.get("content") or {}
+    for part in content.get("parts") or []:
+        function_call = part.get("function_call") or part.get("functionCall")
+        if not function_call:
+            continue
+        if function_call.get("name") != REQUEST_INPUT_FUNCTION:
+            continue
+        args = function_call.get("args") or {}
+        payload_data = args.get("payload") or {}
+        if isinstance(payload_data, str):
+            try:
+                payload_data = json.loads(payload_data)
+            except json.JSONDecodeError:
+                payload_data = {}
+        return ClarificationRequest(
+            interrupt_id=function_call.get("id") or args.get("interruptId") or "",
+            message=args.get("message") or "Please provide more information.",
+            task_id=payload_data.get("task_id"),
+            task_title=payload_data.get("task_title"),
+        )
+    return None
+
+
+def _build_user_message(text: str | None = None) -> dict[str, Any]:
+    if not text:
+        raise AgentClientError("Brain dump text is required for a new plan request.")
+    return {
+        "role": "user",
+        "parts": [{"text": text}],
+    }
+
+
+def _build_resume_message(
+    interrupt_id: str,
+    response: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "role": "user",
+        "parts": [
+            {
+                "functionResponse": {
+                    "id": interrupt_id,
+                    "name": REQUEST_INPUT_FUNCTION,
+                    "response": response,
+                }
+            }
+        ],
+    }
+
+
+def _stream_agent(
     *,
     user_id: str,
-    brain_dump: str,
-    agent_session_id: str | None = None,
-) -> tuple[dict[str, Any], str | None, str]:
-    """Call deployed Agent Runtime server-side and return plan, session id, summary."""
+    agent_session_id: str | None,
+    message: dict[str, Any],
+) -> AgentRunResult:
     if not PROJECT_ID or not AGENT_RUNTIME_ID:
         raise AgentClientError("GOOGLE_CLOUD_PROJECT and AGENT_RUNTIME_ID must be set.")
 
+    resolved_session_id = _ensure_agent_session_sync(user_id, agent_session_id)
     engine_id = reasoning_engine_id()
     vertexai.init(project=PROJECT_ID, location=LOCATION)
     client = vertexai.Client(project=PROJECT_ID, location=LOCATION)
@@ -74,11 +187,8 @@ def run_brain_dump(
         class_method="async_stream_query",
         input={
             "user_id": user_id,
-            "session_id": agent_session_id,
-            "message": {
-                "role": "user",
-                "parts": [{"text": brain_dump}],
-            },
+            "session_id": resolved_session_id,
+            "message": message,
         },
     )
 
@@ -91,7 +201,7 @@ def run_brain_dump(
 
     plan: dict[str, Any] | None = None
     summary: str | None = None
-    resolved_session_id = agent_session_id
+    clarification: ClarificationRequest | None = None
     error_text: str | None = None
 
     for chunk in stream:
@@ -108,6 +218,9 @@ def run_brain_dump(
         if found := _extract_plan_from_payload(payload):
             plan = found
 
+        if found_clarification := _extract_clarification(payload):
+            clarification = found_clarification
+
         if text := _extract_text_from_payload(payload):
             summary = text
             if "I couldn't build a valid plan" in text:
@@ -116,7 +229,49 @@ def run_brain_dump(
     if error_text:
         raise AgentClientError(error_text)
 
+    if clarification:
+        return AgentRunResult(
+            status="needs_input",
+            agent_session_id=resolved_session_id,
+            clarification=clarification,
+            summary=summary,
+        )
+
     if plan is None:
         raise AgentClientError("Agent did not return a structured plan.")
 
-    return plan, resolved_session_id, summary or "Plan created."
+    return AgentRunResult(
+        status="complete",
+        agent_session_id=resolved_session_id,
+        plan=plan,
+        summary=summary or "Plan created.",
+    )
+
+
+def run_brain_dump(
+    *,
+    user_id: str,
+    brain_dump: str,
+    agent_session_id: str | None = None,
+) -> AgentRunResult:
+    """Call deployed Agent Runtime and return a completed plan or clarification request."""
+    return _stream_agent(
+        user_id=user_id,
+        agent_session_id=agent_session_id,
+        message=_build_user_message(brain_dump),
+    )
+
+
+def resume_agent_run(
+    *,
+    user_id: str,
+    agent_session_id: str,
+    interrupt_id: str,
+    response: dict[str, Any],
+) -> AgentRunResult:
+    """Resume a paused agent run with HITL input."""
+    return _stream_agent(
+        user_id=user_id,
+        agent_session_id=agent_session_id,
+        message=_build_resume_message(interrupt_id, response),
+    )

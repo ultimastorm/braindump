@@ -33,6 +33,7 @@ class Task(BaseModel):
     category: str | None = None
     phase: str | None = None
     assumed_date: bool = False
+    needs_clarification: bool = False
 
 
 class TaskDependency(BaseModel):

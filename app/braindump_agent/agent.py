@@ -20,12 +20,13 @@ from typing import Any
 
 from google import genai
 from google.adk.agents.context import Context
-from google.adk.apps import App
+from google.adk.apps import App, ResumabilityConfig
 from google.adk.events.event import Event
 from google.adk.workflow import Workflow
 from google.genai import types
 
 from app.braindump_agent.config import MODEL_NAME, VERTEX_LOCATION
+from app.braindump_agent.hitl import clarify_ambiguous_dates
 from app.braindump_agent.mcp_client import save_plan_via_mcp
 from app.braindump_agent.models import Plan
 from app.braindump_agent.validators import validate_plan
@@ -116,9 +117,11 @@ task titles into phases:
 Rules:
 - Use stable snake_case task ids (e.g. renew_passport, book_flights).
 - Each dependency "from" must be completed before "to".
-- Never invent legal/medical deadlines; if unsure, set assumed_date=true or leave due_date null.
+- Never invent legal/medical deadlines; if unsure, set needs_clarification=true and leave due_date null.
 - Include every extracted task in the tasks array with matching id and title.
-- Mark ambiguous items (e.g. "dentist sometime") with assumed_date=true when you guess a date.
+- For ambiguous items (e.g. "dentist sometime", "maybe call mom"), set needs_clarification=true,
+  leave due_date null, and do not set assumed_date.
+- Only set due_date when the user gave an explicit or clearly inferable deadline.
 
 Brain dump:
 {node_input}
@@ -191,7 +194,8 @@ root_agent = Workflow(
         ("START", parse_brain_dump),
         (parse_brain_dump, {_OK: generate_plan, _ERROR: format_error}),
         (generate_plan, {_OK: validate_plan_node, _ERROR: format_error}),
-        (validate_plan_node, {_OK: persist_plan, _ERROR: format_error}),
+        (validate_plan_node, {_OK: clarify_ambiguous_dates, _ERROR: format_error}),
+        (clarify_ambiguous_dates, {_OK: persist_plan, _ERROR: format_error}),
         (persist_plan, {_OK: format_response, _ERROR: format_error}),
     ],
 )
@@ -199,4 +203,5 @@ root_agent = Workflow(
 app = App(
     root_agent=root_agent,
     name="app",
+    resumability_config=ResumabilityConfig(is_resumable=True),
 )

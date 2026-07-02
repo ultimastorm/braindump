@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from agent_client import AgentClientError, run_brain_dump
+from agent_client import AgentClientError, resume_agent_run, run_brain_dump
 from config import (
     AGENT_RUNTIME_ID,
     AGENT_SESSION_COOKIE,
@@ -48,11 +48,26 @@ class PlanRequest(BaseModel):
     brain_dump: str = Field(min_length=1)
 
 
-class PlanResponse(BaseModel):
+class ClarificationInfo(BaseModel):
+    interrupt_id: str
     message: str
-    plan: dict
-    summary: str
+    task_id: str | None = None
+    task_title: str | None = None
+
+
+class ResumePlanRequest(BaseModel):
+    interrupt_id: str = Field(min_length=1)
+    due_date: str | None = None
+    skipped: bool = False
+
+
+class PlanResponse(BaseModel):
+    status: str
+    message: str
     session_id: str
+    plan: dict | None = None
+    summary: str | None = None
+    clarification: ClarificationInfo | None = None
 
 
 class DueTodayResponse(BaseModel):
@@ -129,7 +144,7 @@ async def create_plan(
 
     agent_session_id = request.cookies.get(AGENT_SESSION_COOKIE)
     try:
-        plan, new_agent_session_id, summary = run_brain_dump(
+        result = run_brain_dump(
             user_id=session_id,
             brain_dump=body.brain_dump,
             agent_session_id=agent_session_id,
@@ -138,11 +153,82 @@ async def create_plan(
         logger.exception("Agent plan request failed for session %s", session_id)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    _set_agent_session_cookie(response, new_agent_session_id)
+    _set_agent_session_cookie(response, result.agent_session_id)
+    if result.status == "needs_input" and result.clarification:
+        return PlanResponse(
+            status="needs_input",
+            message="Please confirm an ambiguous date before saving your plan.",
+            clarification=ClarificationInfo(
+                interrupt_id=result.clarification.interrupt_id,
+                message=result.clarification.message,
+                task_id=result.clarification.task_id,
+                task_title=result.clarification.task_title,
+            ),
+            session_id=session_id,
+        )
+
     return PlanResponse(
+        status="complete",
         message="Plan created.",
-        plan=plan,
-        summary=summary,
+        plan=result.plan or {},
+        summary=result.summary,
+        session_id=session_id,
+    )
+
+
+@app.post("/api/plan/resume", response_model=PlanResponse)
+async def resume_plan(
+    request: Request, response: Response, body: ResumePlanRequest
+) -> PlanResponse:
+    session_id = _get_or_create_session_id(request, response)
+    agent_session_id = request.cookies.get(AGENT_SESSION_COOKIE)
+    if not agent_session_id:
+        raise HTTPException(
+            status_code=400,
+            detail="No in-progress agent session. Submit a brain dump first.",
+        )
+
+    resume_payload: dict[str, str | bool]
+    if body.skipped:
+        resume_payload = {"skipped": True}
+    elif body.due_date:
+        resume_payload = {"due_date": body.due_date}
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide due_date or set skipped=true.",
+        )
+
+    try:
+        result = resume_agent_run(
+            user_id=session_id,
+            agent_session_id=agent_session_id,
+            interrupt_id=body.interrupt_id,
+            response=resume_payload,
+        )
+    except AgentClientError as exc:
+        logger.exception("Agent resume failed for session %s", session_id)
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    _set_agent_session_cookie(response, result.agent_session_id)
+    if result.status == "needs_input" and result.clarification:
+        return PlanResponse(
+            status="needs_input",
+            message="One more date needs confirmation.",
+            clarification=ClarificationInfo(
+                interrupt_id=result.clarification.interrupt_id,
+                message=result.clarification.message,
+                task_id=result.clarification.task_id,
+                task_title=result.clarification.task_title,
+            ),
+            session_id=session_id,
+        )
+
+    return PlanResponse(
+        status="complete",
+        message="Plan created.",
+        plan=result.plan or {},
+        summary=result.summary,
         session_id=session_id,
     )
 
