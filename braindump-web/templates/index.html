@@ -101,6 +101,24 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
+    .panel-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-actions h2 {
+      margin: 0;
+    }
+
+    #export-btn {
+      margin-top: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
@@ -194,7 +212,10 @@
       </section>
 
       <section class="panel">
-        <h2>2. My plan</h2>
+        <div class="panel-actions">
+          <h2>2. My plan</h2>
+          <button id="export-btn" type="button">Export .ics</button>
+        </div>
         <div id="plan-view" class="empty">
           Phased tasks and dependencies will appear here after you submit a brain dump.
         </div>
@@ -350,6 +371,24 @@
         button.disabled = false;
       }
     });
+
+    async function exportIcs() {
+      const response = await fetch("/api/export.ics");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        alert(data.detail || "Nothing to export yet. Build a plan with dated tasks first.");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "braindump.ics";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("export-btn").addEventListener("click", exportIcs);
 
     loadConfig();
     loadDueToday();

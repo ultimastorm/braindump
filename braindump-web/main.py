@@ -33,6 +33,8 @@ from config import (
     PROJECT_ID,
     SESSION_COOKIE,
 )
+from ics_export import tasks_to_ics
+from models import TaskStatus
 from store import get_task_store
 
 logging.basicConfig(level=logging.INFO)
@@ -170,6 +172,31 @@ async def mark_task_done(
     return TaskDoneResponse(
         task=task.model_dump(mode="json"),
         session_id=session_id,
+    )
+
+
+@app.get("/api/export.ics")
+async def export_ics(request: Request, response: Response) -> Response:
+    """Download pending tasks with due dates as an iCalendar file."""
+    session_id = _get_or_create_session_id(request, response)
+    tasks = [
+        task
+        for task in get_task_store().list_tasks_for_user(session_id)
+        if task.due_date is not None and task.status != TaskStatus.DONE
+    ]
+    if not tasks:
+        raise HTTPException(
+            status_code=404,
+            detail="No dated pending tasks to export.",
+        )
+
+    ics_body = tasks_to_ics(tasks)
+    return Response(
+        content=ics_body,
+        media_type="text/calendar",
+        headers={
+            "Content-Disposition": 'attachment; filename="braindump.ics"',
+        },
     )
 
 
