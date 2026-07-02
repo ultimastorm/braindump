@@ -26,8 +26,8 @@ from google.adk.workflow import Workflow
 from google.genai import types
 
 from app.braindump_agent.config import MODEL_NAME, VERTEX_LOCATION
+from app.braindump_agent.mcp_client import save_plan_via_mcp
 from app.braindump_agent.models import Plan
-from app.braindump_agent.task_store import get_task_store
 from app.braindump_agent.validators import validate_plan
 
 _OK = "ok"
@@ -149,9 +149,9 @@ def validate_plan_node(node_input: dict[str, Any]) -> Event:
 
 
 def persist_plan(ctx: Context, node_input: Plan) -> Event:
-    """Persist validated tasks to Firestore for the current session."""
+    """Persist validated tasks via MCP task server (with direct-store fallback)."""
     try:
-        get_task_store().save_plan(
+        save_plan_via_mcp(
             session_id=ctx.session.id,
             user_id=ctx.session.user_id,
             plan=node_input,

@@ -19,6 +19,7 @@ from typing import Any
 from google.adk.tools import FunctionTool
 from google.adk.tools.tool_context import ToolContext
 
+from app.braindump_agent.mcp_tools import get_task_mcp_toolset
 from app.braindump_agent.models import Plan, TaskStatus
 from app.braindump_agent.task_store import get_task_store
 
@@ -66,3 +67,5 @@ TOOLS = [
     task_store_list_tool,
     task_store_update_tool,
 ]
+
+MCP_TOOLSET = get_task_mcp_toolset()
