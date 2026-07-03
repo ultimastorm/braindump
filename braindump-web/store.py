@@ -64,6 +64,65 @@ class TaskStore:
         dependencies = data.get("dependencies") or []
         return dependencies if isinstance(dependencies, list) else []
 
+    def _save_dependencies(self, user_id: str, dependencies: list[dict[str, Any]]) -> None:
+        plan_ref = self._client.collection(PLANS_COLLECTION).document(user_id)
+        snapshot = plan_ref.get()
+        payload = {
+            "dependencies": dependencies,
+            "updated_at": datetime.now(timezone.utc),
+        }
+        if snapshot.exists:
+            plan_ref.update(payload)
+        elif dependencies:
+            plan_ref.set({"user_id": user_id, **payload})
+
+    @staticmethod
+    def _dependency_involves_task(dependency: dict[str, Any], task_id: str) -> bool:
+        return task_id in {
+            dependency.get("from"),
+            dependency.get("to"),
+            dependency.get("from_task"),
+            dependency.get("to_task"),
+        }
+
+    def delete_task(self, user_id: str, task_id: str) -> None:
+        matches = (
+            self._client.collection(TASKS_COLLECTION)
+            .where("user_id", "==", user_id)
+            .where("task_id", "==", task_id)
+            .limit(1)
+            .stream()
+        )
+        doc = next(matches, None)
+        if doc is None:
+            raise ValueError(f"Task not found: {task_id}")
+
+        doc.reference.delete()
+        filtered = [
+            dep
+            for dep in self.get_dependencies(user_id)
+            if not self._dependency_involves_task(dep, task_id)
+        ]
+        self._save_dependencies(user_id, filtered)
+
+    def clear_session(self, user_id: str) -> int:
+        batch = self._client.batch()
+        deleted_tasks = 0
+        for doc in (
+            self._client.collection(TASKS_COLLECTION)
+            .where("user_id", "==", user_id)
+            .stream()
+        ):
+            batch.delete(doc.reference)
+            deleted_tasks += 1
+
+        plan_ref = self._client.collection(PLANS_COLLECTION).document(user_id)
+        if plan_ref.get().exists:
+            batch.delete(plan_ref)
+
+        batch.commit()
+        return deleted_tasks
+
     def list_due_today(self, user_id: str, *, today: date | None = None) -> list[Task]:
         today = today or date.today()
         tasks = [

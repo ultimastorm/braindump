@@ -101,6 +101,44 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .header-actions button {
+      margin-top: 0;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .task-row-actions {
+      display: flex;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
     .panel-actions {
       display: flex;
       justify-content: space-between;
@@ -226,7 +264,10 @@
       <h1>BrainDump</h1>
       <p class="subtitle">Turn a messy life-admin brain dump into a plan you can act on.</p>
     </div>
-    <div class="subtitle" id="session-label">Session: loading…</div>
+    <div class="header-actions">
+      <div class="subtitle" id="session-label">Session: loading…</div>
+      <button id="clear-session-btn" type="button" class="btn-ghost">Clear session</button>
+    </div>
   </header>
 
   <main>
@@ -342,6 +383,18 @@
       }
     }
 
+    function confirmDeleteTask(task) {
+      return confirm(
+        `Delete "${task.title}"?\n\nThis also removes any dependencies involving this task. This cannot be undone.`
+      );
+    }
+
+    function confirmClearSession() {
+      return confirm(
+        "Clear all tasks and dependencies for this session?\n\nThis cannot be undone."
+      );
+    }
+
     function renderPlan(plan) {
       const container = document.getElementById("plan-view");
       if (!plan || !plan.phases) {
@@ -373,12 +426,26 @@
         const tasks = plan.tasks.map(task => {
           const due = task.due_date || "TBD";
           const assumed = task.assumed_date ? " [assumed]" : "";
-          return `<li><strong>${escapeHtml(task.title)}</strong> — due ${escapeHtml(due)}${assumed}</li>`;
+          return `<li class="task-row">
+            <span><strong>${escapeHtml(task.title)}</strong> — due ${escapeHtml(due)}${assumed}</span>
+            <span class="task-row-actions">
+              <button class="btn-small btn-danger" type="button" data-delete-task-id="${escapeHtml(task.id)}" data-delete-task-title="${escapeHtml(task.title)}">Delete</button>
+            </span>
+          </li>`;
         }).join("");
         html += `<div class="phase-block"><div class="phase-title">All tasks</div><ul class="task-list">${tasks}</ul></div>`;
       }
 
       container.innerHTML = html || '<p class="empty">Plan returned no items.</p>';
+
+      container.querySelectorAll("button[data-delete-task-id]").forEach(button => {
+        button.addEventListener("click", () => {
+          deleteTask({
+            id: button.dataset.deleteTaskId,
+            title: button.dataset.deleteTaskTitle,
+          });
+        });
+      });
     }
 
     function renderDueToday(tasks) {
@@ -416,6 +483,7 @@
     async function loadPlan() {
       const response = await fetch("/api/plan");
       if (response.status === 404) {
+        renderEmptyPlan();
         return;
       }
       if (!response.ok) {
@@ -423,6 +491,49 @@
       }
       const data = await response.json();
       renderPlan(data.plan);
+    }
+
+    function renderEmptyPlan() {
+      const container = document.getElementById("plan-view");
+      container.innerHTML = '<p class="empty">No plan yet. Build one from a brain dump above.</p>';
+    }
+
+    async function deleteTask(task) {
+      if (!confirmDeleteTask(task)) {
+        return;
+      }
+      const response = await fetch(`/api/tasks/${encodeURIComponent(task.id)}`, {
+        method: "DELETE",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        alert(data.detail || "Could not delete task.");
+        return;
+      }
+      if (data.plan && planHasTasks(data.plan)) {
+        renderPlan(data.plan);
+      } else {
+        renderEmptyPlan();
+      }
+      await loadDueToday();
+    }
+
+    async function clearSession() {
+      if (!confirmClearSession()) {
+        return;
+      }
+      const response = await fetch("/api/session", { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        alert(data.detail || "Could not clear session.");
+        return;
+      }
+      renderEmptyPlan();
+      renderDueToday([]);
+      const status = document.getElementById("plan-status");
+      status.textContent = "Session cleared. Paste a new brain dump to start fresh.";
+      status.classList.remove("error");
+      hideClarification();
     }
 
     async function markDone(taskId) {
@@ -508,6 +619,7 @@
     }
 
     document.getElementById("export-btn").addEventListener("click", exportIcs);
+    document.getElementById("clear-session-btn").addEventListener("click", clearSession);
 
     document.getElementById("clarify-submit").addEventListener("click", async () => {
       try {

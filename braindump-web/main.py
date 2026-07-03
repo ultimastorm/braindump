@@ -87,6 +87,17 @@ class TaskDoneResponse(BaseModel):
     session_id: str
 
 
+class TaskDeleteResponse(BaseModel):
+    deleted_task_id: str
+    plan: dict
+    session_id: str
+
+
+class SessionClearResponse(BaseModel):
+    deleted_tasks: int
+    session_id: str
+
+
 def _get_or_create_session_id(request: Request, response: Response | None = None) -> str:
     session_id = request.cookies.get(SESSION_COOKIE)
     if not session_id:
@@ -343,6 +354,40 @@ async def mark_task_done(
 
     return TaskDoneResponse(
         task=task.model_dump(mode="json"),
+        session_id=session_id,
+    )
+
+
+@app.delete("/api/tasks/{task_id}", response_model=TaskDeleteResponse)
+async def delete_task(
+    task_id: str,
+    request: Request,
+    response: Response,
+) -> TaskDeleteResponse:
+    session_id = _get_or_create_session_id(request, response)
+    store = get_task_store()
+    try:
+        store.delete_task(session_id, task_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    tasks = store.list_tasks_for_user(session_id)
+    plan = tasks_to_plan_view(tasks, store.get_dependencies(session_id))
+    return TaskDeleteResponse(
+        deleted_task_id=task_id,
+        plan=plan,
+        session_id=session_id,
+    )
+
+
+@app.delete("/api/session", response_model=SessionClearResponse)
+async def clear_session(request: Request, response: Response) -> SessionClearResponse:
+    """Delete all tasks, dependencies, and agent session state for this browser session."""
+    session_id = _get_or_create_session_id(request, response)
+    deleted_tasks = get_task_store().clear_session(session_id)
+    response.delete_cookie(AGENT_SESSION_COOKIE)
+    return SessionClearResponse(
+        deleted_tasks=deleted_tasks,
         session_id=session_id,
     )
 
