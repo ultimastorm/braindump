@@ -325,6 +325,7 @@
       handlePlanResponse(data, status);
       if (data.status === "complete") {
         await loadDueToday();
+        await loadPlan();
       }
     }
 
@@ -399,6 +400,18 @@
       renderDueToday(data.tasks || []);
     }
 
+    async function loadPlan() {
+      const response = await fetch("/api/plan");
+      if (response.status === 404) {
+        return;
+      }
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      renderPlan(data.plan);
+    }
+
     async function markDone(taskId) {
       const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/done`, {
         method: "POST",
@@ -408,6 +421,7 @@
         return;
       }
       await loadDueToday();
+      await loadPlan();
     }
 
     async function loadConfig() {
@@ -448,6 +462,7 @@
         handlePlanResponse(data, status);
         if (data.status === "complete") {
           await loadDueToday();
+          await loadPlan();
         }
       } catch (error) {
         status.textContent = error.message;
@@ -499,6 +514,7 @@
 
     loadConfig();
     loadDueToday();
+    loadPlan();
   </script>
 </body>
 </html>

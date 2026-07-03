@@ -35,6 +35,7 @@ from config import (
 )
 from ics_export import tasks_to_ics
 from models import TaskStatus
+from plan_view import tasks_to_plan_view
 from store import get_task_store
 
 logging.basicConfig(level=logging.INFO)
@@ -68,6 +69,12 @@ class PlanResponse(BaseModel):
     plan: dict | None = None
     summary: str | None = None
     clarification: ClarificationInfo | None = None
+
+
+class StoredPlanResponse(BaseModel):
+    status: str
+    plan: dict
+    session_id: str
 
 
 class DueTodayResponse(BaseModel):
@@ -172,6 +179,21 @@ async def create_plan(
         message="Plan created.",
         plan=result.plan or {},
         summary=result.summary,
+        session_id=session_id,
+    )
+
+
+@app.get("/api/plan", response_model=StoredPlanResponse)
+async def get_plan(request: Request, response: Response) -> StoredPlanResponse:
+    """Return the persisted plan for the current browser session."""
+    session_id = _get_or_create_session_id(request, response)
+    tasks = get_task_store().list_tasks_for_user(session_id)
+    if not tasks:
+        raise HTTPException(status_code=404, detail="No saved plan for this session.")
+
+    return StoredPlanResponse(
+        status="complete",
+        plan=tasks_to_plan_view(tasks),
         session_id=session_id,
     )
 
