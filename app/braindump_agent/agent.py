@@ -29,10 +29,12 @@ from app.braindump_agent.config import MODEL_NAME, VERTEX_LOCATION
 from app.braindump_agent.hitl import clarify_ambiguous_dates
 from app.braindump_agent.mcp_client import save_plan_via_mcp
 from app.braindump_agent.models import Plan
+from app.braindump_agent.security import _CLEAN, _SECURITY_ALERT, security_checkpoint
 from app.braindump_agent.validators import validate_plan
 
 _OK = "ok"
 _ERROR = "error"
+_SECURITY_ALERT = "security_alert"
 
 
 def _extract_text(node_input: Any) -> str:
@@ -194,7 +196,8 @@ root_agent = Workflow(
     name="braindump_planner",
     edges=[
         ("START", parse_brain_dump),
-        (parse_brain_dump, {_OK: generate_plan, _ERROR: format_error}),
+        (parse_brain_dump, {_OK: security_checkpoint, _ERROR: format_error}),
+        (security_checkpoint, {_CLEAN: generate_plan, _SECURITY_ALERT: format_error}),
         (generate_plan, {_OK: validate_plan_node, _ERROR: format_error}),
         (validate_plan_node, {_OK: clarify_ambiguous_dates, _ERROR: format_error}),
         (clarify_ambiguous_dates, {_OK: persist_plan, _ERROR: format_error}),

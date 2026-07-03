@@ -128,6 +128,10 @@ def _empty_plan_message(summary: str | None) -> str:
 
 def _user_input_error_message(detail: str) -> str | None:
     lowered = detail.lower()
+    if "prompt injection" in lowered:
+        if detail.startswith("I couldn't build a valid plan: "):
+            return detail[len("I couldn't build a valid plan: ") :]
+        return detail
     if "couldn't find any actionable tasks" in lowered:
         prefix = "I couldn't build a valid plan: "
         if detail.startswith(prefix):

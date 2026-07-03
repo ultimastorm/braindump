@@ -233,6 +233,7 @@ def _stream_agent(
             if text and (
                 "I couldn't build a valid plan" in text
                 or "couldn't find any actionable tasks" in text
+                or "prompt injection" in text.lower()
             ):
                 error_text = text
     except ClientError as exc:
