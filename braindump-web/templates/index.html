@@ -470,7 +470,6 @@
       statusEl.classList.remove("error");
       statusEl.textContent = data.message || "Plan created.";
       document.getElementById("brain-dump").value = "";
-      renderPlan(data.plan);
     }
 
     async function submitClarification({ dueDate = null, skipped = false }) {

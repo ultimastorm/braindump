@@ -63,6 +63,24 @@ def _dependencies_to_docs(dependencies: list[TaskDependency]) -> list[dict[str, 
     return [dep.model_dump(mode="json", by_alias=True) for dep in dependencies]
 
 
+def _dependency_key(dep: dict[str, Any]) -> tuple[str, str]:
+    return (
+        dep.get("from") or dep.get("from_task") or "",
+        dep.get("to") or dep.get("to_task") or "",
+    )
+
+
+def _merge_dependencies(
+    existing: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    for dep in existing + new:
+        key = _dependency_key(dep)
+        if key[0] and key[1]:
+            merged[key] = dep
+    return list(merged.values())
+
+
 def _doc_to_task(data: dict[str, Any]) -> Task:
     due_raw = data.get("due_date")
     due_date = date.fromisoformat(due_raw) if due_raw else None
@@ -87,15 +105,17 @@ class FirestoreTaskStore:
         )
 
     def save_plan(self, session_id: str, user_id: str, plan: Plan) -> dict[str, Any]:
-        """Replace all tasks for the user with those from a validated plan."""
+        """Merge new plan tasks into the user's existing tasks."""
         batch = self._client.batch()
+        new_task_ids = {task.id for task in plan.tasks}
 
         for doc in (
             self._client.collection(TASKS_COLLECTION)
             .where("user_id", "==", user_id)
             .stream()
         ):
-            batch.delete(doc.reference)
+            if doc.get("task_id") in new_task_ids:
+                batch.delete(doc.reference)
 
         for task in plan.tasks:
             phase = _infer_phase(task, plan)
@@ -113,7 +133,10 @@ class FirestoreTaskStore:
             {
                 "user_id": user_id,
                 "session_id": session_id,
-                "dependencies": _dependencies_to_docs(plan.dependencies),
+                "dependencies": _merge_dependencies(
+                    self.get_dependencies(user_id),
+                    _dependencies_to_docs(plan.dependencies),
+                ),
                 "updated_at": datetime.now(timezone.utc),
             },
         )
@@ -198,10 +221,14 @@ class InMemoryTaskStore:
         self._plan_metadata: dict[str, dict[str, Any]] = {}
 
     def save_plan(self, session_id: str, user_id: str, plan: Plan) -> dict[str, Any]:
+        new_task_ids = {task.id for task in plan.tasks}
         self._tasks = {
             key: value
             for key, value in self._tasks.items()
-            if value.get("user_id") != user_id
+            if not (
+                value.get("user_id") == user_id
+                and value.get("task_id") in new_task_ids
+            )
         }
         for task in plan.tasks:
             phase = _infer_phase(task, plan)
@@ -210,7 +237,10 @@ class InMemoryTaskStore:
         self._plan_metadata[user_id] = {
             "user_id": user_id,
             "session_id": session_id,
-            "dependencies": _dependencies_to_docs(plan.dependencies),
+            "dependencies": _merge_dependencies(
+                self.get_dependencies(user_id),
+                _dependencies_to_docs(plan.dependencies),
+            ),
             "updated_at": datetime.now(timezone.utc),
         }
         return {"saved": len(plan.tasks), "session_id": session_id}

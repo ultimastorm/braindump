@@ -36,24 +36,38 @@ def _sample_plan() -> Plan:
     )
 
 
-def test_save_plan_writes_tasks_and_deletes_orphans() -> None:
+def test_save_plan_writes_tasks_and_replaces_same_task_id() -> None:
     client = MagicMock()
     collection = MagicMock()
     client.collection.return_value = collection
 
-    stale_doc = MagicMock()
-    stale_doc.get.return_value = "old_task"
-    stale_doc.reference = MagicMock()
-    collection.where.return_value.stream.return_value = [stale_doc]
+    kept_doc = MagicMock()
+    kept_doc.get.side_effect = lambda key, default=None: (
+        "other_task" if key == "task_id" else default
+    )
+    kept_doc.reference = MagicMock()
+
+    duplicate_doc = MagicMock()
+    duplicate_doc.get.side_effect = lambda key, default=None: (
+        "renew_passport" if key == "task_id" else default
+    )
+    duplicate_doc.reference = MagicMock()
+
+    collection.where.return_value.stream.return_value = [kept_doc, duplicate_doc]
 
     doc_ref = MagicMock()
     collection.document.return_value = doc_ref
+    plan_ref = MagicMock()
+    collection.document.side_effect = lambda doc_id: (
+        plan_ref if doc_id == "user-1" else doc_ref
+    )
 
     store = FirestoreTaskStore(client=client)
+    store.get_dependencies = MagicMock(return_value=[])  # type: ignore[method-assign]
     result = store.save_plan("session-1", "user-1", _sample_plan())
 
     assert result == {"saved": 2, "session_id": "session-1"}
-    client.batch.return_value.delete.assert_called_once_with(stale_doc.reference)
+    client.batch.return_value.delete.assert_called_once_with(duplicate_doc.reference)
     assert client.batch.return_value.set.call_count == 3
     client.batch.return_value.commit.assert_called_once()
 
@@ -115,8 +129,8 @@ def test_doc_id_is_session_scoped() -> None:
     assert _doc_id("sess", "renew_passport") == "sess__renew_passport"
 
 
-def test_save_plan_replaces_tasks_when_agent_session_rotates(monkeypatch) -> None:
-    """New agent session + same browser user should not leave stale tasks."""
+def test_save_plan_merges_second_brain_dump(monkeypatch) -> None:
+    """A new brain dump should add tasks, not wipe unrelated existing ones."""
     monkeypatch.setenv("BRAINDUMP_TASK_STORE", "memory")
     reset_task_store()
     store = get_task_store()
@@ -140,6 +154,5 @@ def test_save_plan_replaces_tasks_when_agent_session_rotates(monkeypatch) -> Non
         if data.get("user_id") == "browser-user"
     ]
 
-    assert len(user_tasks) == 1
-    assert user_tasks[0].id == "pay_bill"
-    assert store.get_dependencies("browser-user") == []
+    assert len(user_tasks) == 2
+    assert {task.id for task in user_tasks} == {"renew_passport", "pay_bill"}
