@@ -27,6 +27,7 @@ from google.adk.workflow import node
 from app.braindump_agent.models import Plan, Task
 
 _OK = "ok"
+_ERROR = "error"
 _VAGUE_HINTS = ("sometime", "maybe", "when you can", "tbd", "soon", "eventually")
 
 
@@ -83,10 +84,17 @@ def apply_clarifications(plan: Plan, resume_inputs: dict[str, Any]) -> Plan:
             updated_tasks.append(task)
             continue
 
+        try:
+            parsed_due = date.fromisoformat(str(due_raw))
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid due date '{due_raw}'. Use YYYY-MM-DD."
+            ) from exc
+
         updated_tasks.append(
             task.model_copy(
                 update={
-                    "due_date": date.fromisoformat(str(due_raw)),
+                    "due_date": parsed_due,
                     "needs_clarification": False,
                     "assumed_date": False,
                 }
@@ -124,5 +132,10 @@ def clarify_ambiguous_dates(
             )
             return
 
-    resolved = apply_clarifications(node_input, resume_inputs)
+    try:
+        resolved = apply_clarifications(node_input, resume_inputs)
+    except ValueError as exc:
+        yield Event(output=str(exc), route=_ERROR)
+        return
+
     yield Event(output=resolved, route=_OK)

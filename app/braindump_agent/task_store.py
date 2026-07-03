@@ -87,17 +87,15 @@ class FirestoreTaskStore:
         )
 
     def save_plan(self, session_id: str, user_id: str, plan: Plan) -> dict[str, Any]:
-        """Replace the session's tasks with those from a validated plan."""
+        """Replace all tasks for the user with those from a validated plan."""
         batch = self._client.batch()
-        new_task_ids = {task.id for task in plan.tasks}
 
         for doc in (
             self._client.collection(TASKS_COLLECTION)
-            .where("session_id", "==", session_id)
+            .where("user_id", "==", user_id)
             .stream()
         ):
-            if doc.get("task_id") not in new_task_ids:
-                batch.delete(doc.reference)
+            batch.delete(doc.reference)
 
         for task in plan.tasks:
             phase = _infer_phase(task, plan)
@@ -200,9 +198,10 @@ class InMemoryTaskStore:
         self._plan_metadata: dict[str, dict[str, Any]] = {}
 
     def save_plan(self, session_id: str, user_id: str, plan: Plan) -> dict[str, Any]:
-        prefix = f"{session_id}__"
         self._tasks = {
-            key: value for key, value in self._tasks.items() if not key.startswith(prefix)
+            key: value
+            for key, value in self._tasks.items()
+            if value.get("user_id") != user_id
         }
         for task in plan.tasks:
             phase = _infer_phase(task, plan)

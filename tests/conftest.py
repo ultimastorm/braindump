@@ -13,5 +13,11 @@
 # limitations under the License.
 
 import os
+import sys
+from pathlib import Path
 
 os.environ.setdefault("BRAINDUMP_TASK_STORE", "memory")
+
+_WEB_ROOT = Path(__file__).resolve().parents[1] / "braindump-web"
+if str(_WEB_ROOT) not in sys.path:
+    sys.path.insert(0, str(_WEB_ROOT))

@@ -14,6 +14,8 @@
 
 from datetime import date
 
+import pytest
+
 from app.braindump_agent.hitl import (
     apply_clarifications,
     interrupt_id_for_task,
@@ -49,3 +51,16 @@ def test_apply_clarifications_merges_resume_inputs() -> None:
     dentist = resolved.tasks[0]
     assert dentist.due_date == date(2026, 8, 1)
     assert dentist.needs_clarification is False
+
+
+def test_apply_clarifications_rejects_invalid_due_date() -> None:
+    plan = Plan(
+        phases=PlanPhases(later=["dentist sometime"]),
+        tasks=[Task(id="dentist", title="dentist sometime", needs_clarification=True)],
+    )
+
+    with pytest.raises(ValueError, match="Invalid due date 'not-a-date'"):
+        apply_clarifications(
+            plan,
+            {interrupt_id_for_task("dentist"): {"due_date": "not-a-date"}},
+        )

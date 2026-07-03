@@ -16,6 +16,10 @@ import os
 
 os.environ.setdefault("BRAINDUMP_TASK_STORE", "memory")
 os.environ.setdefault("BRAINDUMP_USE_MCP", "false")
+os.environ["BRAINDUMP_SKIP_HITL"] = "false"
+
+import json
+from unittest.mock import MagicMock, patch
 
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
@@ -107,3 +111,80 @@ def test_hitl_pause_and_resume_for_ambiguous_dentist() -> None:
         "dentist" in task.id and task.due_date and task.due_date.isoformat() == "2026-08-15"
         for task in stored
     )
+
+
+def test_hitl_invalid_due_date_returns_error() -> None:
+    reset_task_store()
+    session_service = InMemorySessionService()
+    session = session_service.create_session_sync(
+        user_id="hitl_invalid_user", app_name="test_hitl_invalid"
+    )
+    runner = Runner(
+        agent=root_agent,
+        session_service=session_service,
+        app_name="test_hitl_invalid",
+    )
+
+    with patch("app.braindump_agent.agent.genai.Client") as mock_client_class:
+        mock_client = MagicMock()
+        mock_client_class.return_value = mock_client
+        mock_response = MagicMock()
+        mock_response.text = json.dumps(
+            {
+                "phases": {"today": [], "this_week": [], "later": ["dentist sometime"]},
+                "dependencies": [],
+                "tasks": [
+                    {
+                        "id": "dentist",
+                        "title": "dentist sometime",
+                        "needs_clarification": True,
+                        "status": "pending",
+                    }
+                ],
+            }
+        )
+        mock_client.models.generate_content.return_value = mock_response
+
+        first_events = list(
+            runner.run(
+                new_message=types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text="dentist sometime")],
+                ),
+                user_id="hitl_invalid_user",
+                session_id=session.id,
+                run_config=RunConfig(streaming_mode=StreamingMode.SSE),
+            )
+        )
+
+    interrupt_id, _question = _find_request_input(first_events)
+    assert interrupt_id is not None
+
+    resume_message = types.Content(
+        role="user",
+        parts=[
+            create_request_input_response(
+                interrupt_id,
+                {"due_date": "not-a-date"},
+            )
+        ],
+    )
+    second_events = list(
+        runner.run(
+            new_message=resume_message,
+            user_id="hitl_invalid_user",
+            session_id=session.id,
+            run_config=RunConfig(streaming_mode=StreamingMode.SSE),
+        )
+    )
+
+    response_text = ""
+    for event in second_events:
+        if event.content and event.content.parts:
+            for part in event.content.parts:
+                if part.text:
+                    response_text = part.text
+
+    assert "Invalid due date 'not-a-date'" in response_text
+    assert "couldn't build a valid plan" in response_text.lower()
+    assert get_task_store().list_tasks(session.id, user_id="hitl_invalid_user") == []

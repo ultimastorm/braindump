@@ -20,6 +20,7 @@ from app.braindump_agent.task_store import (
     FirestoreTaskStore,
     InMemoryTaskStore,
     _doc_id,
+    _doc_to_task,
     get_task_store,
     reset_task_store,
 )
@@ -112,3 +113,33 @@ def test_list_due_today_filters_done_and_future_tasks() -> None:
 
 def test_doc_id_is_session_scoped() -> None:
     assert _doc_id("sess", "renew_passport") == "sess__renew_passport"
+
+
+def test_save_plan_replaces_tasks_when_agent_session_rotates(monkeypatch) -> None:
+    """New agent session + same browser user should not leave stale tasks."""
+    monkeypatch.setenv("BRAINDUMP_TASK_STORE", "memory")
+    reset_task_store()
+    store = get_task_store()
+    assert isinstance(store, InMemoryTaskStore)
+
+    first_plan = Plan(
+        phases=PlanPhases(later=["Renew passport"]),
+        tasks=[Task(id="renew_passport", title="Renew passport")],
+    )
+    second_plan = Plan(
+        phases=PlanPhases(today=["Pay electricity bill"]),
+        tasks=[Task(id="pay_bill", title="Pay electricity bill", due_date=date(2026, 7, 5))],
+    )
+
+    store.save_plan("agent-session-1", "browser-user", first_plan)
+    store.save_plan("agent-session-2", "browser-user", second_plan)
+
+    user_tasks = [
+        _doc_to_task(data)
+        for data in store._tasks.values()
+        if data.get("user_id") == "browser-user"
+    ]
+
+    assert len(user_tasks) == 1
+    assert user_tasks[0].id == "pay_bill"
+    assert store.get_dependencies("browser-user") == []

@@ -16,8 +16,9 @@ import json
 import os
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 os.environ.setdefault("BRAINDUMP_TASK_STORE", "memory")
-os.environ.setdefault("BRAINDUMP_SKIP_HITL", "true")
 
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
@@ -26,6 +27,11 @@ from google.genai import types
 
 from app.braindump_agent.agent import root_agent
 from app.braindump_agent.task_store import get_task_store, reset_task_store
+
+
+@pytest.fixture(autouse=True)
+def skip_hitl(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BRAINDUMP_SKIP_HITL", "true")
 
 
 def _run_text(user_text: str, user_id: str = "security_user") -> tuple[list, str]:
