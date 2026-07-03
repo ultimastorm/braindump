@@ -256,6 +256,70 @@
     @media (max-width: 800px) {
       .grid { grid-template-columns: 1fr; }
     }
+
+    .confirm-dialog {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .confirm-dialog[hidden] {
+      display: none;
+    }
+
+    .confirm-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .confirm-panel {
+      position: relative;
+      width: min(420px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    .confirm-panel h3 {
+      margin: 0 0 0.75rem;
+      font-size: 1.1rem;
+    }
+
+    .confirm-panel p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
+
+    .confirm-actions button {
+      margin-top: 0;
+    }
+
+    .confirm-actions .btn-confirm {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: white;
+    }
+
+    .confirm-actions .btn-confirm-danger {
+      background: rgba(248, 113, 113, 0.25);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
   </style>
 </head>
 <body>
@@ -309,6 +373,18 @@
     This app uses a backend-for-frontend pattern; your browser does not talk to the agent or Firestore directly.
   </footer>
 
+  <div id="confirm-dialog" class="confirm-dialog" hidden aria-modal="true" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="confirm-backdrop" id="confirm-backdrop"></div>
+    <div class="confirm-panel">
+      <h3 id="confirm-title">Confirm</h3>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn-ghost">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const today = new Date().toISOString().slice(0, 10);
     let pendingClarification = null;
@@ -319,6 +395,45 @@
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
+    }
+
+    function showConfirmDialog({ title, message, confirmText = "Confirm", danger = false }) {
+      return new Promise((resolve) => {
+        const dialog = document.getElementById("confirm-dialog");
+        const titleEl = document.getElementById("confirm-title");
+        const messageEl = document.getElementById("confirm-message");
+        const okBtn = document.getElementById("confirm-ok");
+        const cancelBtn = document.getElementById("confirm-cancel");
+        const backdrop = document.getElementById("confirm-backdrop");
+
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        okBtn.textContent = confirmText;
+        okBtn.className = danger ? "btn-confirm-danger" : "btn-confirm";
+
+        const finish = (result) => {
+          dialog.hidden = true;
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onCancel);
+          document.removeEventListener("keydown", onKeydown);
+          resolve(result);
+        };
+
+        const onOk = () => finish(true);
+        const onCancel = () => finish(false);
+        const onKeydown = (event) => {
+          if (event.key === "Escape") onCancel();
+        };
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onCancel);
+        document.addEventListener("keydown", onKeydown);
+
+        dialog.hidden = false;
+        cancelBtn.focus();
+      });
     }
 
     function hideClarification() {
@@ -354,6 +469,7 @@
       }
       statusEl.classList.remove("error");
       statusEl.textContent = data.message || "Plan created.";
+      document.getElementById("brain-dump").value = "";
       renderPlan(data.plan);
     }
 
@@ -383,16 +499,23 @@
       }
     }
 
-    function confirmDeleteTask(task) {
-      return confirm(
-        `Delete "${task.title}"?\n\nThis also removes any dependencies involving this task. This cannot be undone.`
-      );
+    async function confirmDeleteTask(task) {
+      return showConfirmDialog({
+        title: "Delete task?",
+        message:
+          `Delete "${task.title}"?\n\nThis also removes any dependencies involving this task. This cannot be undone.`,
+        confirmText: "Delete",
+        danger: true,
+      });
     }
 
-    function confirmClearSession() {
-      return confirm(
-        "Clear all tasks and dependencies for this session?\n\nThis cannot be undone."
-      );
+    async function confirmClearSession() {
+      return showConfirmDialog({
+        title: "Clear session?",
+        message: "Clear all tasks and dependencies for this session?\n\nThis cannot be undone.",
+        confirmText: "Clear all",
+        danger: true,
+      });
     }
 
     function renderPlan(plan) {
@@ -499,7 +622,7 @@
     }
 
     async function deleteTask(task) {
-      if (!confirmDeleteTask(task)) {
+      if (!(await confirmDeleteTask(task))) {
         return;
       }
       const response = await fetch(`/api/tasks/${encodeURIComponent(task.id)}`, {
@@ -519,7 +642,7 @@
     }
 
     async function clearSession() {
-      if (!confirmClearSession()) {
+      if (!(await confirmClearSession())) {
         return;
       }
       const response = await fetch("/api/session", { method: "DELETE" });
