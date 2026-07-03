@@ -69,6 +69,12 @@ def validate_no_dependency_cycles(dependencies: list[TaskDependency]) -> None:
 
 def validate_plan(plan: Plan) -> None:
     """Validate structural rules for a plan before persistence."""
+    if not plan.tasks:
+        raise ValueError(
+            "I couldn't find any actionable tasks in that brain dump. "
+            "Try listing errands, deadlines, or appointments."
+        )
+
     validate_no_dependency_cycles(plan.dependencies)
 
     task_ids = {task.id for task in plan.tasks}

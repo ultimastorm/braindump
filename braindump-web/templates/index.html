@@ -292,13 +292,26 @@
       document.getElementById("clarify-panel").classList.add("active");
     }
 
+    function planHasTasks(plan) {
+      return Boolean(plan && Array.isArray(plan.tasks) && plan.tasks.length > 0);
+    }
+
     function handlePlanResponse(data, statusEl) {
       if (data.status === "needs_input" && data.clarification) {
         statusEl.textContent = data.message || "Please confirm an ambiguous date.";
+        statusEl.classList.remove("error");
         showClarification(data.clarification);
         return;
       }
       hideClarification();
+      if (data.status === "error" || !planHasTasks(data.plan)) {
+        statusEl.textContent =
+          data.message ||
+          "I couldn't find any actionable tasks in that brain dump. Try listing errands, deadlines, or appointments.";
+        statusEl.classList.add("error");
+        return;
+      }
+      statusEl.classList.remove("error");
       statusEl.textContent = data.message || "Plan created.";
       renderPlan(data.plan);
     }
@@ -323,7 +336,7 @@
         throw new Error(data.detail || "Could not resume plan.");
       }
       handlePlanResponse(data, status);
-      if (data.status === "complete") {
+      if (data.status === "complete" && planHasTasks(data.plan)) {
         await loadDueToday();
         await loadPlan();
       }
@@ -466,7 +479,7 @@
           throw new Error(data.detail || "Plan request failed.");
         }
         handlePlanResponse(data, status);
-        if (data.status === "complete") {
+        if (data.status === "complete" && planHasTasks(data.plan)) {
           await loadDueToday();
           await loadPlan();
         }

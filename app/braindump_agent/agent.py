@@ -119,6 +119,8 @@ Rules:
 - Each dependency "from" must be completed before "to".
 - Never invent legal/medical deadlines; if unsure, set needs_clarification=true and leave due_date null.
 - Include every extracted task in the tasks array with matching id and title.
+- If the input is gibberish, random characters, or has no real life-admin tasks, return an
+  empty tasks array and empty phases (do not invent placeholder tasks).
 - For ambiguous items (e.g. "dentist sometime", "maybe call mom"), set needs_clarification=true,
   leave due_date null, and do not set assumed_date.
 - Only set due_date when the user gave an explicit or clearly inferable deadline.

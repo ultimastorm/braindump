@@ -29,6 +29,12 @@ def test_find_cycle_path_detects_cycle() -> None:
     assert cycle[0] == cycle[-1]
 
 
+def test_validate_plan_rejects_empty_tasks() -> None:
+    plan = Plan(phases=PlanPhases(), tasks=[])
+    with pytest.raises(ValueError, match="couldn't find any actionable tasks"):
+        validate_plan(plan)
+
+
 def test_validate_plan_rejects_unknown_dependency_task() -> None:
     plan = Plan(
         phases=PlanPhases(),

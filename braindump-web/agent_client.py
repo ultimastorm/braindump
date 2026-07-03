@@ -94,7 +94,12 @@ class AgentRunResult:
 
 
 def _looks_like_plan(value: Any) -> bool:
-    return isinstance(value, dict) and "tasks" in value and "phases" in value
+    return (
+        isinstance(value, dict)
+        and "tasks" in value
+        and "phases" in value
+        and len(value.get("tasks") or []) > 0
+    )
 
 
 def _extract_plan_from_payload(payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -225,8 +230,11 @@ def _stream_agent(
 
             if text := _extract_text_from_payload(payload):
                 summary = text
-                if "I couldn't build a valid plan" in text:
-                    error_text = text
+            if text and (
+                "I couldn't build a valid plan" in text
+                or "couldn't find any actionable tasks" in text
+            ):
+                error_text = text
     except ClientError as exc:
         raise AgentClientError(
             "Agent Runtime is unavailable. Please try again in a moment."

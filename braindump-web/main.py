@@ -102,6 +102,31 @@ def _get_or_create_session_id(request: Request, response: Response | None = None
     return session_id
 
 
+def _plan_has_tasks(plan: dict | None) -> bool:
+    return bool(plan and plan.get("tasks"))
+
+
+def _empty_plan_message(summary: str | None) -> str:
+    if summary and "couldn't" in summary.lower():
+        return summary
+    return (
+        "I couldn't find any actionable tasks in that brain dump. "
+        "Try listing errands, deadlines, or appointments."
+    )
+
+
+def _user_input_error_message(detail: str) -> str | None:
+    lowered = detail.lower()
+    if "couldn't find any actionable tasks" in lowered:
+        prefix = "I couldn't build a valid plan: "
+        if detail.startswith(prefix):
+            return detail[len(prefix) :]
+        return detail
+    if detail.startswith("I couldn't build a valid plan:"):
+        return detail[len("I couldn't build a valid plan:") :].strip()
+    return None
+
+
 def _set_agent_session_cookie(response: Response, agent_session_id: str | None) -> None:
     if not agent_session_id:
         return
@@ -157,6 +182,12 @@ async def create_plan(
             agent_session_id=agent_session_id,
         )
     except AgentClientError as exc:
+        if message := _user_input_error_message(str(exc)):
+            return PlanResponse(
+                status="error",
+                message=message,
+                session_id=session_id,
+            )
         logger.exception("Agent plan request failed for session %s", session_id)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
@@ -177,6 +208,13 @@ async def create_plan(
                 task_id=result.clarification.task_id,
                 task_title=result.clarification.task_title,
             ),
+            session_id=session_id,
+        )
+
+    if not _plan_has_tasks(result.plan):
+        return PlanResponse(
+            status="error",
+            message=_empty_plan_message(result.summary),
             session_id=session_id,
         )
 
@@ -235,6 +273,12 @@ async def resume_plan(
             response=resume_payload,
         )
     except AgentClientError as exc:
+        if message := _user_input_error_message(str(exc)):
+            return PlanResponse(
+                status="error",
+                message=message,
+                session_id=session_id,
+            )
         logger.exception("Agent resume failed for session %s", session_id)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
@@ -255,6 +299,13 @@ async def resume_plan(
                 task_id=result.clarification.task_id,
                 task_title=result.clarification.task_title,
             ),
+            session_id=session_id,
+        )
+
+    if not _plan_has_tasks(result.plan):
+        return PlanResponse(
+            status="error",
+            message=_empty_plan_message(result.summary),
             session_id=session_id,
         )
 
