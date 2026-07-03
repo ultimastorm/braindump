@@ -4,7 +4,8 @@
 
 Turn a chaotic life-admin brain dump into a **dependency-aware execution plan** with phased deadlines, a **Due Today** view, optional calendar export, and human-in-the-loop date clarification.
 
-**Live demo:** https://braindump-web-761717655894.us-east1.run.app
+**Live demo:** https://braindump-web-761717655894.us-east1.run.app  
+**Source code:** https://github.com/ultimastorm/braindump
 
 Built with [Google ADK](https://adk.dev/) and [`agents-cli`](https://google.github.io/agents-cli/) **0.6.1** (pinned).
 
