@@ -24,6 +24,18 @@ custom_metrics:
               return _score_fixed_tax_date(tasks)
           if case_id == "ambiguous_dentist":
               return _score_ambiguous_dentist(tasks)
+          if case_id == "duplicate_dentist":
+              return _score_duplicate_dentist(tasks)
+          if case_id == "dubai_passport_travel":
+              return _score_dubai_passport_travel(dependencies)
+          if case_id == "visa_japan_trip":
+              return _score_visa_japan_trip(dependencies, tasks)
+          if case_id == "multi_prerequisite_chain":
+              return _score_multi_prerequisite_chain(dependencies, tasks)
+          if case_id == "landlord_move_chain":
+              return _score_landlord_move_chain(dependencies, tasks)
+          if case_id == "messy_noise_dump":
+              return _score_messy_noise_dump(tasks, dependencies)
 
           return {"score": 1, "explanation": "Plan text parsed successfully."}
 
@@ -122,3 +134,137 @@ custom_metrics:
                       "explanation": "Dentist task extracted from ambiguous brain dump.",
                   }
           return {"score": 0, "explanation": "Expected a dentist task."}
+
+      def _score_duplicate_dentist(tasks):
+          dentist_tasks = [
+              task for task in tasks if "dentist" in task["title"].lower()
+          ]
+          if len(dentist_tasks) == 1:
+              return {
+                  "score": 1,
+                  "explanation": "Duplicate dentist mentions merged into one task.",
+              }
+          if not dentist_tasks:
+              return {"score": 0, "explanation": "Expected a dentist task."}
+          titles = ", ".join(task["title"] for task in dentist_tasks)
+          return {
+              "score": 0,
+              "explanation": f"Expected one dentist task, found {len(dentist_tasks)}: {titles}.",
+          }
+
+      def _score_dubai_passport_travel(dependencies):
+          for src, dst in dependencies:
+              src_l = src.lower()
+              dst_l = dst.lower()
+              if "passport" in src_l and (
+                  "dubai" in dst_l or "visit" in dst_l
+              ):
+                  return {
+                      "score": 1,
+                      "explanation": f"Passport prerequisite edge found: {src} -> {dst}.",
+                  }
+          return {
+              "score": 0,
+              "explanation": "Missing passport -> Dubai/visit dependency edge.",
+          }
+
+      def _score_visa_japan_trip(dependencies, tasks):
+          task_blob = " ".join(task["title"].lower() for task in tasks)
+          if "visa" not in task_blob or (
+              "japan" not in task_blob and "tokyo" not in task_blob
+          ):
+              return {
+                  "score": 0,
+                  "explanation": "Expected visa and Japan/Tokyo tasks.",
+              }
+          for src, dst in dependencies:
+              src_l = src.lower()
+              dst_l = dst.lower()
+              if "passport" in src_l and "visa" in dst_l:
+                  return {
+                      "score": 1,
+                      "explanation": f"Passport before visa edge found: {src} -> {dst}.",
+                  }
+              if "visa" in src_l and (
+                  "trip" in dst_l or "tokyo" in dst_l or "japan" in dst_l
+              ):
+                  return {
+                      "score": 1,
+                      "explanation": f"Visa before trip edge found: {src} -> {dst}.",
+                  }
+          return {
+              "score": 0,
+              "explanation": "Missing passport->visa or visa->trip dependency edge.",
+          }
+
+      def _score_multi_prerequisite_chain(dependencies, tasks):
+          if len(tasks) < 3:
+              return {
+                  "score": 0,
+                  "explanation": f"Expected at least 3 tasks, found {len(tasks)}.",
+              }
+          edges = [(src.lower(), dst.lower()) for src, dst in dependencies]
+          has_passport_visa = any(
+              "passport" in src and "visa" in dst for src, dst in edges
+          )
+          has_visa_hotel = any(
+              "visa" in src and ("hotel" in dst or "book" in dst or "dubai" in dst)
+              for src, dst in edges
+          )
+          if has_passport_visa and has_visa_hotel:
+              return {
+                  "score": 1,
+                  "explanation": "Found passport->visa and visa->hotel/book chain.",
+              }
+          if len(dependencies) >= 2:
+              return {
+                  "score": 1,
+                  "explanation": f"Found {len(dependencies)} dependency edges.",
+              }
+          return {
+              "score": 0,
+              "explanation": "Expected a multi-step prerequisite chain (>=2 edges).",
+          }
+
+      def _score_landlord_move_chain(dependencies, tasks):
+          task_blob = " ".join(task["title"].lower() for task in tasks)
+          if "move" not in task_blob and "mover" not in task_blob:
+              return {"score": 0, "explanation": "Expected a move or movers task."}
+          for src, dst in dependencies:
+              src_l = src.lower()
+              dst_l = dst.lower()
+              if ("landlord" in src_l or "notice" in src_l) and (
+                  "move" in dst_l or "mover" in dst_l
+              ):
+                  return {
+                      "score": 1,
+                      "explanation": f"Notice before move edge found: {src} -> {dst}.",
+                  }
+              if "move" in src_l and ("key" in dst_l or "return" in dst_l):
+                  return {
+                      "score": 1,
+                      "explanation": f"Move before keys edge found: {src} -> {dst}.",
+                  }
+          return {
+              "score": 0,
+              "explanation": "Missing notice->move or move->keys dependency edge.",
+          }
+
+      def _score_messy_noise_dump(tasks, dependencies):
+          titles = " ".join(task["title"].lower() for task in tasks)
+          has_passport = "passport" in titles
+          has_travel = "flight" in titles or "japan" in titles
+          if has_passport and has_travel:
+              return {
+                  "score": 1,
+                  "explanation": "Extracted passport and travel tasks from noisy dump.",
+              }
+          missing = []
+          if not has_passport:
+              missing.append("passport")
+          if not has_travel:
+              missing.append("flights/Japan")
+          return {
+              "score": 0,
+              "explanation": f"Missing expected tasks: {', '.join(missing)}.",
+          }

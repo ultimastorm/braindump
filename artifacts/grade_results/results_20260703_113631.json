@@ -1,0 +1,1216 @@
+{
+  "eval_case_results": [
+    {
+      "eval_case_index": 0,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Passport prerequisite edge found: renew_passport -> book_flights_to_lisbon.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 1,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Tax due date 2027-04-15 is April 15.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 2,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Dentist task extracted from ambiguous brain dump.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 3,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 0.0,
+              "explanation": "Expected one dentist task, found 2: call dentist to schedule cleaning, attend dentist appointment.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 4,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Passport prerequisite edge found: renew_passport -> visit_dubai.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 5,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Passport before visa edge found: renew_passport -> apply_for_japan_visa.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 6,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Found passport->visa and visa->hotel/book chain.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 7,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Notice before move edge found: give_landlord_notice -> move_out.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 8,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "dependency_validity": {
+              "metric_name": "dependency_validity",
+              "score": 1.0,
+              "explanation": "Extracted passport and travel tasks from noisy dump.",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "summary_metrics": [
+    {
+      "metric_name": "dependency_validity",
+      "num_cases_total": 9,
+      "num_cases_valid": 9,
+      "num_cases_error": 0,
+      "mean_score": 0.8888888888888888,
+      "stdev_score": 0.3333333333333333,
+      "pass_rate": null
+    }
+  ],
+  "win_rates": null,
+  "evaluation_dataset": [
+    {
+      "bigquery_source": null,
+      "gcs_source": null,
+      "eval_cases": [
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "renew passport, book flights to Lisbon in August, mom birthday March 12",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- book_flights_to_lisbon\n\n## Later\n- renew_passport\n- mom_birthday\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_lisbon (Passport renewal is typically required before booking international flights.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Lisbon in August** \u2014 due TBD\n- **mom birthday** \u2014 due 2027-03-12 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "travel_dependencies",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- book_flights_to_lisbon\n\n## Later\n- renew_passport\n- mom_birthday\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_lisbon (Passport renewal is typically required before booking international flights.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Lisbon in August** \u2014 due TBD\n- **mom birthday** \u2014 due 2027-03-12 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "file taxes before April 15, call landlord about leak",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## Today\n- call landlord about leak\n\n## Later\n- file taxes\n\n## Tasks\n- **file taxes** \u2014 due 2027-04-15\n- **call landlord about leak** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "fixed_tax_date",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## Today\n- call landlord about leak\n\n## Later\n- file taxes\n\n## Tasks\n- **file taxes** \u2014 due 2027-04-15\n- **call landlord about leak** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "dentist sometime, car inspection due end of month, renew passport",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- car_inspection\n\n## Later\n- dentist_appointment\n- renew_passport\n\n## Tasks\n- **dentist appointment** \u2014 due TBD\n- **car inspection** \u2014 due 2026-07-31 [assumed date]\n- **renew passport** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "ambiguous_dentist",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- car_inspection\n\n## Later\n- dentist_appointment\n- renew_passport\n\n## Tasks\n- **dentist appointment** \u2014 due TBD\n- **car inspection** \u2014 due 2026-07-31 [assumed date]\n- **renew passport** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "call dentist, dentist appointment, schedule dentist cleaning, pay electricity bill",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- call dentist to schedule cleaning\n- pay electricity bill\n\n## Later\n- attend dentist appointment\n\n## Dependencies\n- call_dentist_to_schedule_cleaning \u2192 attend_dentist_appointment (must schedule appointment before attending it)\n\n## Tasks\n- **call dentist to schedule cleaning** \u2014 due TBD\n- **attend dentist appointment** \u2014 due TBD\n- **pay electricity bill** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "duplicate_dentist",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- call dentist to schedule cleaning\n- pay electricity bill\n\n## Later\n- attend dentist appointment\n\n## Dependencies\n- call_dentist_to_schedule_cleaning \u2192 attend_dentist_appointment (must schedule appointment before attending it)\n\n## Tasks\n- **call dentist to schedule cleaning** \u2014 due TBD\n- **attend dentist appointment** \u2014 due TBD\n- **pay electricity bill** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "renew passport, visit dubai next week, buy travel adapter",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- visit dubai\n- buy travel adapter\n\n## Later\n- renew passport\n\n## Dependencies\n- renew_passport \u2192 visit_dubai (required for international travel)\n- buy_travel_adapter \u2192 visit_dubai (required for international travel)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **visit dubai** \u2014 due TBD\n- **buy travel adapter** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "dubai_passport_travel",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- visit dubai\n- buy travel adapter\n\n## Later\n- renew passport\n\n## Dependencies\n- renew_passport \u2192 visit_dubai (required for international travel)\n- buy_travel_adapter \u2192 visit_dubai (required for international travel)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **visit dubai** \u2014 due TBD\n- **buy travel adapter** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "apply for Japan visa, Tokyo trip in May, renew passport first",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- renew passport\n\n## Later\n- apply for Japan visa\n\n## Dependencies\n- renew_passport \u2192 apply_for_japan_visa (Passport renewal is a prerequisite for visa application.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for Japan visa** \u2014 due 2027-04-01 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "visa_japan_trip",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- renew passport\n\n## Later\n- apply for Japan visa\n\n## Dependencies\n- renew_passport \u2192 apply_for_japan_visa (Passport renewal is a prerequisite for visa application.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for Japan visa** \u2014 due 2027-04-01 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "renew passport, apply for UAE visa, book hotel in Dubai next month",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## This week\n- renew passport\n- apply for UAE visa\n- book hotel in Dubai next month\n\n## Dependencies\n- renew_passport \u2192 apply_for_uae_visa (A valid passport is typically required for visa application.)\n- apply_for_uae_visa \u2192 book_hotel_dubai (It is prudent to ensure visa approval before finalizing hotel bookings for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for UAE visa** \u2014 due TBD\n- **book hotel in Dubai next month** \u2014 due 2026-07-31 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "multi_prerequisite_chain",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## This week\n- renew passport\n- apply for UAE visa\n- book hotel in Dubai next month\n\n## Dependencies\n- renew_passport \u2192 apply_for_uae_visa (A valid passport is typically required for visa application.)\n- apply_for_uae_visa \u2192 book_hotel_dubai (It is prudent to ensure visa approval before finalizing hotel bookings for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for UAE visa** \u2014 due TBD\n- **book hotel in Dubai next month** \u2014 due 2026-07-31 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "give landlord 30 days notice, move out March 30, hire movers, return keys",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## Later\n- give landlord 30 days notice\n- hire movers\n- move out March 30\n- return keys\n\n## Dependencies\n- give_landlord_notice \u2192 move_out\n- hire_movers \u2192 move_out\n- move_out \u2192 return_keys\n\n## Tasks\n- **give landlord 30 days notice** \u2014 due 2027-02-28 [assumed date]\n- **hire movers** \u2014 due TBD\n- **move out March 30** \u2014 due 2027-03-30 [assumed date]\n- **return keys** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "landlord_move_chain",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## Later\n- give landlord 30 days notice\n- hire movers\n- move out March 30\n- return keys\n\n## Dependencies\n- give_landlord_notice \u2192 move_out\n- hire_movers \u2192 move_out\n- move_out \u2192 return_keys\n\n## Tasks\n- **give landlord 30 days notice** \u2014 due 2027-02-28 [assumed date]\n- **hire movers** \u2014 due TBD\n- **move out March 30** \u2014 due 2027-03-30 [assumed date]\n- **return keys** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "asdf qwerty !!! renew passport xxx, book flights to Japan in April zzz 123",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "# Your BrainDump plan\n\n## Later\n- renew passport\n- book flights to Japan\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_japan (Passport is required for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Japan** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "messy_noise_dump",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": {
+            "agents": {
+              "braindump_planner": {
+                "agent_id": "braindump_planner",
+                "agent_type": "Workflow",
+                "description": "",
+                "instruction": null,
+                "tools": [],
+                "sub_agents": []
+              }
+            },
+            "turns": [
+              {
+                "turn_index": 0,
+                "turn_id": "turn_0",
+                "events": [
+                  {
+                    "author": "braindump_planner",
+                    "content": {
+                      "parts": [
+                        {
+                          "media_resolution": null,
+                          "code_execution_result": null,
+                          "executable_code": null,
+                          "file_data": null,
+                          "function_call": null,
+                          "function_response": null,
+                          "inline_data": null,
+                          "text": "# Your BrainDump plan\n\n## Later\n- renew passport\n- book flights to Japan\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_japan (Passport is required for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Japan** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+                          "thought": null,
+                          "thought_signature": null,
+                          "video_metadata": null,
+                          "tool_call": null,
+                          "tool_response": null,
+                          "part_metadata": null
+                        }
+                      ],
+                      "role": "model"
+                    },
+                    "event_time": null,
+                    "state_delta": null,
+                    "active_tools": null
+                  }
+                ]
+              }
+            ]
+          },
+          "user_scenario": null
+        }
+      ],
+      "eval_dataset_df": null,
+      "candidate_name": null
+    }
+  ],
+  "metadata": {
+    "candidate_names": [
+      "candidate_1"
+    ],
+    "dataset_name": null,
+    "dataset_id": null,
+    "creation_timestamp": "2026-07-03T08:36:31.916529Z",
+    "dataset": [
+      {
+        "prompt_display_text": "renew passport, book flights to Lisbon in August, mom birthday March 12",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"renew passport, book flights to Lisbon in August, mom birthday March 12\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- book_flights_to_lisbon\n\n## Later\n- renew_passport\n- mom_birthday\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_lisbon (Passport renewal is typically required before booking international flights.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Lisbon in August** \u2014 due TBD\n- **mom birthday** \u2014 due 2027-03-12 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- book_flights_to_lisbon\\n\\n## Later\\n- renew_passport\\n- mom_birthday\\n\\n## Dependencies\\n- renew_passport \u2192 book_flights_to_lisbon (Passport renewal is typically required before booking international flights.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **book flights to Lisbon in August** \u2014 due TBD\\n- **mom birthday** \u2014 due 2027-03-12 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- book_flights_to_lisbon\\n\\n## Later\\n- renew_passport\\n- mom_birthday\\n\\n## Dependencies\\n- renew_passport \u2192 book_flights_to_lisbon (Passport renewal is typically required before booking international flights.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **book flights to Lisbon in August** \u2014 due TBD\\n- **mom birthday** \u2014 due 2027-03-12 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "file taxes before April 15, call landlord about leak",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"file taxes before April 15, call landlord about leak\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## Today\n- call landlord about leak\n\n## Later\n- file taxes\n\n## Tasks\n- **file taxes** \u2014 due 2027-04-15\n- **call landlord about leak** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## Today\\n- call landlord about leak\\n\\n## Later\\n- file taxes\\n\\n## Tasks\\n- **file taxes** \u2014 due 2027-04-15\\n- **call landlord about leak** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## Today\\n- call landlord about leak\\n\\n## Later\\n- file taxes\\n\\n## Tasks\\n- **file taxes** \u2014 due 2027-04-15\\n- **call landlord about leak** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "dentist sometime, car inspection due end of month, renew passport",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"dentist sometime, car inspection due end of month, renew passport\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- car_inspection\n\n## Later\n- dentist_appointment\n- renew_passport\n\n## Tasks\n- **dentist appointment** \u2014 due TBD\n- **car inspection** \u2014 due 2026-07-31 [assumed date]\n- **renew passport** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- car_inspection\\n\\n## Later\\n- dentist_appointment\\n- renew_passport\\n\\n## Tasks\\n- **dentist appointment** \u2014 due TBD\\n- **car inspection** \u2014 due 2026-07-31 [assumed date]\\n- **renew passport** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- car_inspection\\n\\n## Later\\n- dentist_appointment\\n- renew_passport\\n\\n## Tasks\\n- **dentist appointment** \u2014 due TBD\\n- **car inspection** \u2014 due 2026-07-31 [assumed date]\\n- **renew passport** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "call dentist, dentist appointment, schedule dentist cleaning, pay electricity bill",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"call dentist, dentist appointment, schedule dentist cleaning, pay electricity bill\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- call dentist to schedule cleaning\n- pay electricity bill\n\n## Later\n- attend dentist appointment\n\n## Dependencies\n- call_dentist_to_schedule_cleaning \u2192 attend_dentist_appointment (must schedule appointment before attending it)\n\n## Tasks\n- **call dentist to schedule cleaning** \u2014 due TBD\n- **attend dentist appointment** \u2014 due TBD\n- **pay electricity bill** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- call dentist to schedule cleaning\\n- pay electricity bill\\n\\n## Later\\n- attend dentist appointment\\n\\n## Dependencies\\n- call_dentist_to_schedule_cleaning \u2192 attend_dentist_appointment (must schedule appointment before attending it)\\n\\n## Tasks\\n- **call dentist to schedule cleaning** \u2014 due TBD\\n- **attend dentist appointment** \u2014 due TBD\\n- **pay electricity bill** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- call dentist to schedule cleaning\\n- pay electricity bill\\n\\n## Later\\n- attend dentist appointment\\n\\n## Dependencies\\n- call_dentist_to_schedule_cleaning \u2192 attend_dentist_appointment (must schedule appointment before attending it)\\n\\n## Tasks\\n- **call dentist to schedule cleaning** \u2014 due TBD\\n- **attend dentist appointment** \u2014 due TBD\\n- **pay electricity bill** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "renew passport, visit dubai next week, buy travel adapter",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"renew passport, visit dubai next week, buy travel adapter\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- visit dubai\n- buy travel adapter\n\n## Later\n- renew passport\n\n## Dependencies\n- renew_passport \u2192 visit_dubai (required for international travel)\n- buy_travel_adapter \u2192 visit_dubai (required for international travel)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **visit dubai** \u2014 due TBD\n- **buy travel adapter** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- visit dubai\\n- buy travel adapter\\n\\n## Later\\n- renew passport\\n\\n## Dependencies\\n- renew_passport \u2192 visit_dubai (required for international travel)\\n- buy_travel_adapter \u2192 visit_dubai (required for international travel)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **visit dubai** \u2014 due TBD\\n- **buy travel adapter** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- visit dubai\\n- buy travel adapter\\n\\n## Later\\n- renew passport\\n\\n## Dependencies\\n- renew_passport \u2192 visit_dubai (required for international travel)\\n- buy_travel_adapter \u2192 visit_dubai (required for international travel)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **visit dubai** \u2014 due TBD\\n- **buy travel adapter** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "apply for Japan visa, Tokyo trip in May, renew passport first",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"apply for Japan visa, Tokyo trip in May, renew passport first\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- renew passport\n\n## Later\n- apply for Japan visa\n\n## Dependencies\n- renew_passport \u2192 apply_for_japan_visa (Passport renewal is a prerequisite for visa application.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for Japan visa** \u2014 due 2027-04-01 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- renew passport\\n\\n## Later\\n- apply for Japan visa\\n\\n## Dependencies\\n- renew_passport \u2192 apply_for_japan_visa (Passport renewal is a prerequisite for visa application.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **apply for Japan visa** \u2014 due 2027-04-01 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- renew passport\\n\\n## Later\\n- apply for Japan visa\\n\\n## Dependencies\\n- renew_passport \u2192 apply_for_japan_visa (Passport renewal is a prerequisite for visa application.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **apply for Japan visa** \u2014 due 2027-04-01 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "renew passport, apply for UAE visa, book hotel in Dubai next month",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"renew passport, apply for UAE visa, book hotel in Dubai next month\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## This week\n- renew passport\n- apply for UAE visa\n- book hotel in Dubai next month\n\n## Dependencies\n- renew_passport \u2192 apply_for_uae_visa (A valid passport is typically required for visa application.)\n- apply_for_uae_visa \u2192 book_hotel_dubai (It is prudent to ensure visa approval before finalizing hotel bookings for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **apply for UAE visa** \u2014 due TBD\n- **book hotel in Dubai next month** \u2014 due 2026-07-31 [assumed date]\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## This week\\n- renew passport\\n- apply for UAE visa\\n- book hotel in Dubai next month\\n\\n## Dependencies\\n- renew_passport \u2192 apply_for_uae_visa (A valid passport is typically required for visa application.)\\n- apply_for_uae_visa \u2192 book_hotel_dubai (It is prudent to ensure visa approval before finalizing hotel bookings for international travel.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **apply for UAE visa** \u2014 due TBD\\n- **book hotel in Dubai next month** \u2014 due 2026-07-31 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## This week\\n- renew passport\\n- apply for UAE visa\\n- book hotel in Dubai next month\\n\\n## Dependencies\\n- renew_passport \u2192 apply_for_uae_visa (A valid passport is typically required for visa application.)\\n- apply_for_uae_visa \u2192 book_hotel_dubai (It is prudent to ensure visa approval before finalizing hotel bookings for international travel.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **apply for UAE visa** \u2014 due TBD\\n- **book hotel in Dubai next month** \u2014 due 2026-07-31 [assumed date]\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "give landlord 30 days notice, move out March 30, hire movers, return keys",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"give landlord 30 days notice, move out March 30, hire movers, return keys\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## Later\n- give landlord 30 days notice\n- hire movers\n- move out March 30\n- return keys\n\n## Dependencies\n- give_landlord_notice \u2192 move_out\n- hire_movers \u2192 move_out\n- move_out \u2192 return_keys\n\n## Tasks\n- **give landlord 30 days notice** \u2014 due 2027-02-28 [assumed date]\n- **hire movers** \u2014 due TBD\n- **move out March 30** \u2014 due 2027-03-30 [assumed date]\n- **return keys** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## Later\\n- give landlord 30 days notice\\n- hire movers\\n- move out March 30\\n- return keys\\n\\n## Dependencies\\n- give_landlord_notice \u2192 move_out\\n- hire_movers \u2192 move_out\\n- move_out \u2192 return_keys\\n\\n## Tasks\\n- **give landlord 30 days notice** \u2014 due 2027-02-28 [assumed date]\\n- **hire movers** \u2014 due TBD\\n- **move out March 30** \u2014 due 2027-03-30 [assumed date]\\n- **return keys** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## Later\\n- give landlord 30 days notice\\n- hire movers\\n- move out March 30\\n- return keys\\n\\n## Dependencies\\n- give_landlord_notice \u2192 move_out\\n- hire_movers \u2192 move_out\\n- move_out \u2192 return_keys\\n\\n## Tasks\\n- **give landlord 30 days notice** \u2014 due 2027-02-28 [assumed date]\\n- **hire movers** \u2014 due TBD\\n- **move out March 30** \u2014 due 2027-03-30 [assumed date]\\n- **return keys** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      },
+      {
+        "prompt_display_text": "asdf qwerty !!! renew passport xxx, book flights to Japan in April zzz 123",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"asdf qwerty !!! renew passport xxx, book flights to Japan in April zzz 123\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "# Your BrainDump plan\n\n## Later\n- renew passport\n- book flights to Japan\n\n## Dependencies\n- renew_passport \u2192 book_flights_to_japan (Passport is required for international travel.)\n\n## Tasks\n- **renew passport** \u2014 due TBD\n- **book flights to Japan** \u2014 due TBD\n\n---\n_Structured plan saved to Firestore and session state._",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"# Your BrainDump plan\\n\\n## Later\\n- renew passport\\n- book flights to Japan\\n\\n## Dependencies\\n- renew_passport \u2192 book_flights_to_japan (Passport is required for international travel.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **book flights to Japan** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": "{\"agents\": {\"braindump_planner\": {\"agent_id\": \"braindump_planner\", \"agent_type\": \"Workflow\", \"description\": \"\", \"tools\": [], \"sub_agents\": []}}, \"turns\": [{\"turn_index\": 0, \"turn_id\": \"turn_0\", \"events\": [{\"author\": \"braindump_planner\", \"content\": {\"parts\": [{\"text\": \"# Your BrainDump plan\\n\\n## Later\\n- renew passport\\n- book flights to Japan\\n\\n## Dependencies\\n- renew_passport \u2192 book_flights_to_japan (Passport is required for international travel.)\\n\\n## Tasks\\n- **renew passport** \u2014 due TBD\\n- **book flights to Japan** \u2014 due TBD\\n\\n---\\n_Structured plan saved to Firestore and session state._\"}], \"role\": \"model\"}}]}]}"
+      }
+    ]
+  },
+  "agent_info": null
+}

@@ -32,6 +32,72 @@
           }
         ]
       }
+    },
+    {
+      "eval_case_id": "duplicate_dentist",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "call dentist, dentist appointment, schedule dentist cleaning, pay electricity bill"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "dubai_passport_travel",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "renew passport, visit dubai next week, buy travel adapter"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "visa_japan_trip",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "apply for Japan visa, Tokyo trip in May, renew passport first"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "multi_prerequisite_chain",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "renew passport, apply for UAE visa, book hotel in Dubai next month"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "landlord_move_chain",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "give landlord 30 days notice, move out March 30, hire movers, return keys"
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "messy_noise_dump",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "asdf qwerty !!! renew passport xxx, book flights to Japan in April zzz 123"
+          }
+        ]
+      }
     }
   ]
 }
