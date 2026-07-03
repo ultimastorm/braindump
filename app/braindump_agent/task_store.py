@@ -20,9 +20,10 @@ from typing import Any
 
 from google.cloud import firestore
 
-from app.braindump_agent.models import Plan, Task, TaskStatus
+from app.braindump_agent.models import Plan, Task, TaskDependency, TaskStatus
 
 TASKS_COLLECTION = os.environ.get("BRAINDUMP_TASKS_COLLECTION", "tasks")
+PLANS_COLLECTION = os.environ.get("BRAINDUMP_PLANS_COLLECTION", "plans")
 
 
 def _doc_id(session_id: str, task_id: str) -> str:
@@ -56,6 +57,10 @@ def _task_to_doc(
         "assumed_date": task.assumed_date,
         "updated_at": datetime.now(timezone.utc),
     }
+
+
+def _dependencies_to_docs(dependencies: list[TaskDependency]) -> list[dict[str, Any]]:
+    return [dep.model_dump(mode="json", by_alias=True) for dep in dependencies]
 
 
 def _doc_to_task(data: dict[str, Any]) -> Task:
@@ -104,8 +109,28 @@ class FirestoreTaskStore:
                 _task_to_doc(session_id, user_id, task, phase),
             )
 
+        plan_ref = self._client.collection(PLANS_COLLECTION).document(user_id)
+        batch.set(
+            plan_ref,
+            {
+                "user_id": user_id,
+                "session_id": session_id,
+                "dependencies": _dependencies_to_docs(plan.dependencies),
+                "updated_at": datetime.now(timezone.utc),
+            },
+        )
+
         batch.commit()
         return {"saved": len(plan.tasks), "session_id": session_id}
+
+    def get_dependencies(self, user_id: str) -> list[dict[str, Any]]:
+        """Return persisted dependency edges for a user's latest plan."""
+        snapshot = self._client.collection(PLANS_COLLECTION).document(user_id).get()
+        if not snapshot.exists:
+            return []
+        data = snapshot.to_dict() or {}
+        dependencies = data.get("dependencies") or []
+        return dependencies if isinstance(dependencies, list) else []
 
     def list_tasks(self, session_id: str, user_id: str | None = None) -> list[Task]:
         """List all tasks for a session."""
@@ -172,6 +197,7 @@ class InMemoryTaskStore:
 
     def __init__(self) -> None:
         self._tasks: dict[str, dict[str, Any]] = {}
+        self._plan_metadata: dict[str, dict[str, Any]] = {}
 
     def save_plan(self, session_id: str, user_id: str, plan: Plan) -> dict[str, Any]:
         prefix = f"{session_id}__"
@@ -182,7 +208,18 @@ class InMemoryTaskStore:
             phase = _infer_phase(task, plan)
             key = _doc_id(session_id, task.id)
             self._tasks[key] = _task_to_doc(session_id, user_id, task, phase)
+        self._plan_metadata[user_id] = {
+            "user_id": user_id,
+            "session_id": session_id,
+            "dependencies": _dependencies_to_docs(plan.dependencies),
+            "updated_at": datetime.now(timezone.utc),
+        }
         return {"saved": len(plan.tasks), "session_id": session_id}
+
+    def get_dependencies(self, user_id: str) -> list[dict[str, Any]]:
+        metadata = self._plan_metadata.get(user_id) or {}
+        dependencies = metadata.get("dependencies") or []
+        return dependencies if isinstance(dependencies, list) else []
 
     def list_tasks(self, session_id: str, user_id: str | None = None) -> list[Task]:
         tasks = [

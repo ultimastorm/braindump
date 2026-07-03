@@ -23,6 +23,7 @@ from google.cloud import firestore
 from models import Task, TaskStatus
 
 TASKS_COLLECTION = os.environ.get("BRAINDUMP_TASKS_COLLECTION", "tasks")
+PLANS_COLLECTION = os.environ.get("BRAINDUMP_PLANS_COLLECTION", "plans")
 
 
 def _doc_to_task(data: dict[str, Any]) -> Task:
@@ -54,6 +55,14 @@ class TaskStore:
         tasks = [_doc_to_task(doc.to_dict()) for doc in query.stream()]
         tasks.sort(key=lambda task: (task.due_date or date.max, task.title))
         return tasks
+
+    def get_dependencies(self, user_id: str) -> list[dict[str, Any]]:
+        snapshot = self._client.collection(PLANS_COLLECTION).document(user_id).get()
+        if not snapshot.exists:
+            return []
+        data = snapshot.to_dict() or {}
+        dependencies = data.get("dependencies") or []
+        return dependencies if isinstance(dependencies, list) else []
 
     def list_due_today(self, user_id: str, *, today: date | None = None) -> list[Task]:
         today = today or date.today()

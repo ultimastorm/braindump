@@ -231,13 +231,14 @@ async def create_plan(
 async def get_plan(request: Request, response: Response) -> StoredPlanResponse:
     """Return the persisted plan for the current browser session."""
     session_id = _get_or_create_session_id(request, response)
-    tasks = get_task_store().list_tasks_for_user(session_id)
+    store = get_task_store()
+    tasks = store.list_tasks_for_user(session_id)
     if not tasks:
         raise HTTPException(status_code=404, detail="No saved plan for this session.")
 
     return StoredPlanResponse(
         status="complete",
-        plan=tasks_to_plan_view(tasks),
+        plan=tasks_to_plan_view(tasks, store.get_dependencies(session_id)),
         session_id=session_id,
     )
 

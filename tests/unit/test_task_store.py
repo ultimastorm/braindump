@@ -15,8 +15,14 @@
 from datetime import date
 from unittest.mock import MagicMock
 
-from app.braindump_agent.models import Plan, PlanPhases, Task, TaskStatus
-from app.braindump_agent.task_store import FirestoreTaskStore, _doc_id
+from app.braindump_agent.models import Plan, PlanPhases, Task, TaskDependency, TaskStatus
+from app.braindump_agent.task_store import (
+    FirestoreTaskStore,
+    InMemoryTaskStore,
+    _doc_id,
+    get_task_store,
+    reset_task_store,
+)
 
 
 def _sample_plan() -> Plan:
@@ -47,8 +53,39 @@ def test_save_plan_writes_tasks_and_deletes_orphans() -> None:
 
     assert result == {"saved": 2, "session_id": "session-1"}
     client.batch.return_value.delete.assert_called_once_with(stale_doc.reference)
-    assert client.batch.return_value.set.call_count == 2
+    assert client.batch.return_value.set.call_count == 3
     client.batch.return_value.commit.assert_called_once()
+
+
+def test_save_plan_persists_dependencies_in_memory_store(monkeypatch) -> None:
+    monkeypatch.setenv("BRAINDUMP_TASK_STORE", "memory")
+    reset_task_store()
+    store = get_task_store()
+    assert isinstance(store, InMemoryTaskStore)
+
+    plan = Plan(
+        phases=PlanPhases(today=["Renew passport"], this_week=["Visit Dubai"]),
+        tasks=[
+            Task(id="renew_passport", title="Renew passport"),
+            Task(id="visit_dubai", title="Visit Dubai"),
+        ],
+        dependencies=[
+            TaskDependency.model_validate(
+                {
+                    "from": "renew_passport",
+                    "to": "visit_dubai",
+                    "reason": "Need a valid passport before international travel.",
+                }
+            )
+        ],
+    )
+
+    store.save_plan("session-1", "user-1", plan)
+    dependencies = store.get_dependencies("user-1")
+
+    assert len(dependencies) == 1
+    assert dependencies[0]["from"] == "renew_passport"
+    assert dependencies[0]["to"] == "visit_dubai"
 
 
 def test_list_due_today_filters_done_and_future_tasks() -> None:

@@ -30,3 +30,21 @@ def test_tasks_to_plan_view_groups_by_phase() -> None:
     assert plan["phases"]["later"] == ["Renew passport"]
     assert len(plan["tasks"]) == 2
     assert plan["dependencies"] == []
+
+
+def test_tasks_to_plan_view_includes_dependencies() -> None:
+    tasks = [
+        Task(id="renew_passport", title="Renew passport", phase="this_week"),
+        Task(id="visit_dubai", title="Visit Dubai", phase="this_week"),
+    ]
+    dependencies = [
+        {
+            "from": "renew_passport",
+            "to": "visit_dubai",
+            "reason": "Need a valid passport before international travel.",
+        }
+    ]
+
+    plan = tasks_to_plan_view(tasks, dependencies)
+
+    assert plan["dependencies"] == dependencies

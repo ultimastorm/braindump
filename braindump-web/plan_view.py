@@ -30,7 +30,10 @@ def _task_to_json(task: Task) -> dict:
     }
 
 
-def tasks_to_plan_view(tasks: list[Task]) -> dict:
+def tasks_to_plan_view(
+    tasks: list[Task],
+    dependencies: list[dict] | None = None,
+) -> dict:
     """Rebuild a plan-shaped payload from persisted Firestore tasks."""
     phases: dict[str, list[str]] = {
         "today": [],
@@ -44,6 +47,6 @@ def tasks_to_plan_view(tasks: list[Task]) -> dict:
 
     return {
         "phases": phases,
-        "dependencies": [],
+        "dependencies": dependencies or [],
         "tasks": [_task_to_json(task) for task in tasks],
     }
