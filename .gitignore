@@ -199,5 +199,11 @@ my_env.tfvars
 .env
 .google-agents-cli/
 
+# Eval artifacts — ignore generated output; keep latest grade results for submission
+artifacts/traces/
+artifacts/grade_results/*
+!artifacts/grade_results/results_20260703_113631.html
+!artifacts/grade_results/results_20260703_113631.json
+
 # A2A Inspector
 tools/a2a-inspector/
