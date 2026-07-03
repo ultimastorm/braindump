@@ -159,6 +159,12 @@ async def create_plan(
     except AgentClientError as exc:
         logger.exception("Agent plan request failed for session %s", session_id)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unexpected plan request failure for session %s", session_id)
+        raise HTTPException(
+            status_code=502,
+            detail="Plan request failed. Please try again.",
+        ) from exc
 
     _set_agent_session_cookie(response, result.agent_session_id)
     if result.status == "needs_input" and result.clarification:
@@ -231,6 +237,12 @@ async def resume_plan(
     except AgentClientError as exc:
         logger.exception("Agent resume failed for session %s", session_id)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unexpected resume failure for session %s", session_id)
+        raise HTTPException(
+            status_code=502,
+            detail="Could not resume plan. Please try again.",
+        ) from exc
 
     _set_agent_session_cookie(response, result.agent_session_id)
     if result.status == "needs_input" and result.clarification:

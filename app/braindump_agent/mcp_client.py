@@ -27,24 +27,11 @@ from mcp.client.stdio import stdio_client
 
 from app.braindump_agent.models import Plan
 from app.braindump_agent.task_store import get_task_store
-from mcp_server.handlers import (
-    task_store_list,
-    task_store_list_due_today,
-    task_store_save,
-    task_store_update,
-)
 
 logger = logging.getLogger("braindump_agent.mcp_client")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SERVER_SCRIPT = PROJECT_ROOT / "mcp_server" / "server.py"
-
-_HANDLER_MAP = {
-    "task_store_save_tool": task_store_save,
-    "task_store_list_tool": task_store_list,
-    "task_store_update_tool": task_store_update,
-    "task_store_list_due_today_tool": task_store_list_due_today,
-}
 
 
 def use_mcp() -> bool:
@@ -88,8 +75,24 @@ def _parse_tool_result(result: Any) -> Any:
         return payload
 
 
+def _handler_map() -> dict[str, Any]:
+    from mcp_server.handlers import (
+        task_store_list,
+        task_store_list_due_today,
+        task_store_save,
+        task_store_update,
+    )
+
+    return {
+        "task_store_save_tool": task_store_save,
+        "task_store_list_tool": task_store_list,
+        "task_store_update_tool": task_store_update,
+        "task_store_list_due_today_tool": task_store_list_due_today,
+    }
+
+
 def _dispatch_inprocess(tool_name: str, arguments: dict[str, Any]) -> Any:
-    handler = _HANDLER_MAP.get(tool_name)
+    handler = _handler_map().get(tool_name)
     if handler is None:
         raise ValueError(f"Unknown MCP tool: {tool_name}")
     return handler(**arguments)

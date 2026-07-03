@@ -12,6 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .braindump_agent.agent import app
-
 __all__ = ["app"]
+
+
+def __getattr__(name: str):
+    if name == "app":
+        from .braindump_agent.agent import app as adk_app
+
+        return adk_app
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

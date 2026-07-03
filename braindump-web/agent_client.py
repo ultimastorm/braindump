@@ -23,6 +23,7 @@ from typing import Any, Literal
 
 import vertexai
 from google.adk.sessions.vertex_ai_session_service import VertexAiSessionService
+from google.genai.errors import ClientError
 from vertexai._genai import types
 
 from config import AGENT_RUNTIME_ID, APP_NAME, LOCATION, PROJECT_ID, reasoning_engine_id
@@ -204,27 +205,32 @@ def _stream_agent(
     clarification: ClarificationRequest | None = None
     error_text: str | None = None
 
-    for chunk in stream:
-        if not chunk.body:
-            continue
-        try:
-            payload = json.loads(chunk.body)
-        except json.JSONDecodeError:
-            continue
+    try:
+        for chunk in stream:
+            if not chunk.body:
+                continue
+            try:
+                payload = json.loads(chunk.body)
+            except json.JSONDecodeError:
+                continue
 
-        if payload.get("session_id"):
-            resolved_session_id = payload["session_id"]
+            if payload.get("session_id"):
+                resolved_session_id = payload["session_id"]
 
-        if found := _extract_plan_from_payload(payload):
-            plan = found
+            if found := _extract_plan_from_payload(payload):
+                plan = found
 
-        if found_clarification := _extract_clarification(payload):
-            clarification = found_clarification
+            if found_clarification := _extract_clarification(payload):
+                clarification = found_clarification
 
-        if text := _extract_text_from_payload(payload):
-            summary = text
-            if "I couldn't build a valid plan" in text:
-                error_text = text
+            if text := _extract_text_from_payload(payload):
+                summary = text
+                if "I couldn't build a valid plan" in text:
+                    error_text = text
+    except ClientError as exc:
+        raise AgentClientError(
+            "Agent Runtime is unavailable. Please try again in a moment."
+        ) from exc
 
     if error_text:
         raise AgentClientError(error_text)
